@@ -107,6 +107,41 @@
   /* Музыка */
   .music{text-align:center;margin-top:16px}
   .music audio{width:100%;max-width:300px;margin-top:10px}
+  /* ГАЛАКТИКА ДЛЯ ПРИНЦЕССЫ */
+  .galaxy-cta{text-align:center;margin:32px auto 6px}
+  #galaBtn{font-family:Georgia,serif;font-style:italic;font-size:15px;color:var(--gold);
+    background:rgba(13,9,17,.85);border:1px solid var(--line);border-radius:30px;
+    padding:14px 28px;cursor:pointer;letter-spacing:.03em;transition:.25s;
+    box-shadow:0 10px 30px rgba(0,0,0,.45)}
+  #galaBtn:hover{background:rgba(216,164,95,.16);transform:translateY(-2px);color:#f0d3a1}
+  #galaOverlay{display:none;position:fixed;inset:0;z-index:9000;overflow:hidden;
+    background:radial-gradient(ellipse at center,#0c0722 0%,#03010a 72%)}
+  #galaOverlay.open{display:block}
+  #galaScene{position:absolute;inset:0;transform:scale(.18);opacity:0;
+    transition:transform 2s cubic-bezier(.2,.6,.3,1),opacity .8s ease}
+  #galaOverlay.on #galaScene{transform:scale(1);opacity:1}
+  .neb{position:absolute;border-radius:50%;filter:blur(45px);mix-blend-mode:screen;pointer-events:none}
+  #galaStars{position:absolute;inset:0;animation:spin 220s linear infinite;pointer-events:none}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .st{position:absolute;background:#fff;border-radius:50%;animation:tw 3s ease-in-out infinite}
+  @keyframes tw{0%,100%{opacity:.2}50%{opacity:1}}
+  #galaWords{position:absolute;inset:0;pointer-events:none}
+  .gw{position:absolute;white-space:nowrap;font-family:Georgia,serif;font-style:italic;
+    transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(0);opacity:0;
+    text-shadow:0 2px 16px rgba(0,0,0,.85)}
+  #galaOverlay.words-on .gw{animation:pop .45s cubic-bezier(.2,1.5,.4,1) forwards}
+  @keyframes pop{
+    0%{transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(0);opacity:0}
+    55%{transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(1.3);opacity:1}
+    100%{transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(1);opacity:1}}
+  #galaFlash{position:absolute;inset:0;pointer-events:none;opacity:0;
+    background:radial-gradient(circle,rgba(255,255,255,.9),rgba(255,238,215,.3) 45%,transparent 72%)}
+  #galaOverlay.flashing #galaFlash{opacity:.85;transition:none}
+  #galaOverlay:not(.flashing) #galaFlash{transition:opacity .7s ease}
+  #galaClose{position:absolute;top:18px;right:18px;z-index:5;background:rgba(13,9,17,.7);
+    border:1px solid var(--line);color:var(--muted);border-radius:20px;padding:9px 18px;
+    font-size:13px;cursor:pointer;font-family:inherit;transition:.2s}
+  #galaClose:hover{color:var(--gold);border-color:var(--gold-dim)}
   footer{position:relative;z-index:10;text-align:center;color:var(--muted);font-size:12px;
     padding:26px 12px 8px;letter-spacing:.04em;max-width:430px;margin:0 auto}
   footer .sig{font-family:Georgia,serif;font-style:italic;color:var(--gold-dim);font-size:14px;margin-top:8px}
@@ -150,6 +185,11 @@
     <p class="drop">Я не прошу тебя ничего решать. Я просто не хочу, чтобы ты уходила из моей жизни совсем.</p>
   </section>
 
+  <!-- КНОПКА ДЛЯ ПРИНЦЕССЫ -->
+  <div class="galaxy-cta">
+    <button id="galaBtn">нажимать только принцессам ✨</button>
+  </div>
+
   <div class="music" id="music"></div>
 
   <footer>
@@ -158,6 +198,20 @@
 
   </footer>
 
+</div><!-- /wrap -->
+
+<!-- ГАЛАКТИКА: приближение + слова-комплименты -->
+<div id="galaOverlay" aria-hidden="true">
+  <div id="galaScene">
+    <div class="neb" style="left:-15%;top:-20%;width:70%;height:75%;background:radial-gradient(circle,rgba(88,52,160,.55),transparent 65%)"></div>
+    <div class="neb" style="right:-18%;top:10%;width:65%;height:70%;background:radial-gradient(circle,rgba(40,70,170,.5),transparent 65%)"></div>
+    <div class="neb" style="left:10%;bottom:-25%;width:70%;height:70%;background:radial-gradient(circle,rgba(170,60,120,.45),transparent 65%)"></div>
+    <div class="neb" style="left:35%;top:30%;width:45%;height:45%;background:radial-gradient(circle,rgba(216,164,95,.35),transparent 60%)"></div>
+    <div id="galaStars"></div>
+    <div id="galaWords"></div>
+  </div>
+  <div id="galaFlash"></div>
+  <button id="galaClose">закрыть ✕</button>
 </div>
 
 <script>
@@ -257,6 +311,117 @@
     if (p && p.catch) p.catch(function(){});
     return p;
   };
+})();
+
+// ГАЛАКТИКА: кнопка «нажимать только принцессам» → приближение → слова-комплименты
+(function(){
+  var overlay = document.getElementById("galaOverlay");
+  var btn = document.getElementById("galaBtn");
+  var closeBtn = document.getElementById("galaClose");
+  var starsHost = document.getElementById("galaStars");
+  var wordsHost = document.getElementById("galaWords");
+  var timers = [];
+
+  // комплименты, из которых «собрана» галактика
+  var COMPLIMENTS = [
+    "твои глаза тёплые",
+    "твоя улыбка — выключатель света",
+    "ты смеёшься так, что тише становится",
+    "в тебе столько нежности",
+    "ты красивая даже когда злишься",
+    "тебя хочется смотреть",
+    "ты слушаешь по-настоящему",
+    "рядом с тобой не страшно",
+    "ты — самое тёплое, что есть",
+    "твой голос как музыка",
+    "ты делаешь обычные дни другими",
+    "в тебе всё честно",
+    "ты — моё любимое совпадение",
+    "тебя невозможно забыть"
+  ];
+
+  function makeStars(){
+    if (starsHost.childNodes.length) return;
+    for (var i = 0; i < 160; i++){
+      var s = document.createElement("i");
+      s.className = "st";
+      var size = Math.random() < 0.15 ? 3 : (Math.random() < 0.5 ? 1 : 2);
+      s.style.width = size + "px";
+      s.style.height = size + "px";
+      s.style.left = (Math.random() * 100).toFixed(2) + "%";
+      s.style.top = (Math.random() * 100).toFixed(2) + "%";
+      s.style.animationDelay = (Math.random() * 3).toFixed(2) + "s";
+      s.style.animationDuration = (2 + Math.random() * 3).toFixed(2) + "s";
+      if (Math.random() < 0.2) s.style.background = "#ffd9a0";
+      starsHost.appendChild(s);
+    }
+  }
+
+  function placeWords(){
+    wordsHost.innerHTML = "";
+    var W = window.innerWidth, H = window.innerHeight;
+    var cx = W / 2, cy = H / 2;
+    var radius = Math.min(W, H) * 0.36;
+    // раскладка по спирали галактики
+    for (var i = 0; i < COMPLIMENTS.length; i++){
+      var t = i / COMPLIMENTS.length;
+      var angle = t * Math.PI * 3.2 + (i % 2) * Math.PI; // две спиральные рукава
+      var r = radius * (0.35 + t * 0.85);
+      var x = cx + Math.cos(angle) * r * 1.35;
+      var y = cy + Math.sin(angle) * r;
+      var w = document.createElement("div");
+      w.className = "gw";
+      w.textContent = COMPLIMENTS[i];
+      w.style.left = Math.max(60, Math.min(W - 60, x)) + "px";
+      w.style.top = Math.max(40, Math.min(H - 40, y)) + "px";
+      w.style.setProperty("--rot", ((Math.random() * 16) - 8).toFixed(1) + "deg");
+      var fs = 14 + Math.round(Math.random() * 8);
+      w.style.fontSize = fs + "px";
+      w.style.color = i % 3 === 0 ? "#f0d3a1" : (i % 3 === 1 ? "#e8b7c8" : "#f3e9d8");
+      w.style.animationDelay = (i * 0.28).toFixed(2) + "s"; // одно за другим, резко
+      wordsHost.appendChild(w);
+    }
+  }
+
+  function clearTimers(){
+    timers.forEach(clearTimeout);
+    timers = [];
+  }
+
+  function open(){
+    clearTimers();
+    makeStars();
+    placeWords();
+    document.body.style.overflow = "hidden";
+    overlay.classList.add("open");
+    overlay.classList.remove("on", "words-on", "flashing");
+    // форсируем reflow, чтобы анимация приближения стартовала заново
+    void overlay.offsetWidth;
+    requestAnimationFrame(function(){
+      overlay.classList.add("on"); // приближение камеры к галактике (~2с)
+    });
+    // резкая вспышка + слова
+    timers.push(setTimeout(function(){
+      overlay.classList.add("flashing");
+      overlay.classList.add("words-on");
+      timers.push(setTimeout(function(){
+        overlay.classList.remove("flashing");
+      }, 120));
+    }, 2100));
+  }
+
+  function close(){
+    clearTimers();
+    document.body.style.overflow = "";
+    overlay.classList.remove("on", "words-on", "flashing");
+    setTimeout(function(){ overlay.classList.remove("open"); }, 450);
+  }
+
+  btn.addEventListener("click", open);
+  closeBtn.addEventListener("click", close);
+  document.addEventListener("keydown", function(e){
+    if (e.key === "Escape" && overlay.classList.contains("open")) close();
+  });
 })();
 
 // Проверка пароля
