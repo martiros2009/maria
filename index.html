@@ -268,16 +268,21 @@
   window.__rebuildCollage = build;
 })();
 
-// Музыка: song.mp3 в папке
+// Музыка: song.mp3 — стартует сразу при открытии подарка, крутится по кругу
 (function(){
-  var a = new Audio();
-  a.addEventListener("canplaythrough", function(){
-    document.getElementById("music").innerHTML =
-      '<div class="kicker" style="justify-content:center">тихо, на фоне</div>' +
-      '<audio controls src="song.mp3" preload="metadata"></audio>';
-  });
-  a.addEventListener("error", function(){});
-  a.src = "song.mp3";
+  var wrap = document.getElementById("music");
+  wrap.innerHTML =
+    '<div class="kicker" style="justify-content:center">тихо, на фоне</div>' +
+    '<audio id="bgSong" controls loop preload="auto" src="song.mp3"></audio>';
+  var a = document.getElementById("bgSong");
+  a.volume = 0.9;
+  // вызывается из обработчика клика — браузер разрешает звук
+  window.__playSong = function(){
+    if (!a) return null;
+    var p = a.play();
+    if (p && p.catch) p.catch(function(){});
+    return p;
+  };
 })();
 
 // Проверка пароля
@@ -296,6 +301,8 @@
       lockScreen.style.display = 'none';
       mainContent.style.display = 'block';
       codeInput.value = '';
+      // песня стартует вместе с открытием — она читает текст под неё
+      if (window.__playSong) window.__playSong();
       // страница стала высокой — пересобираем фон под её высоту
       if (window.__rebuildCollage) window.__rebuildCollage();
       setTimeout(() => { if (window.__rebuildCollage) window.__rebuildCollage(); }, 600);
