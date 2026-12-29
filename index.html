@@ -45,8 +45,10 @@
     border:1px solid rgba(255,255,255,.15);
     box-shadow:0 16px 40px rgba(0,0,0,.55), 0 0 0 6px rgba(13,9,19,.06);
     animation:floaty 8s ease-in-out infinite both}
-  .tile img{width:100%;height:100%;object-fit:cover;display:block}
-  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+  /* object-position вверх — лица не обрезаются */
+  .tile img{width:100%;height:100%;object-fit:cover;object-position:50% 18%;display:block}
+  /* translate отдельным свойством — не затирает rotate у плитки */
+  @keyframes floaty{0%,100%{translate:0 0}50%{translate:0 -7px}}
   /* ВУАЛЬ: лёгкая, чтобы фотки читались, но текст был спокоен */
   .veil{position:fixed;inset:0;z-index:3;pointer-events:none;
     background:linear-gradient(180deg,
@@ -185,27 +187,44 @@
 </div>
 
 <script>
-// Куча из всех 26 фото — плотная сетка на весь экран, без пустых мест
+// Куча из всех 26 фото — плотная сетка на весь экран + параллакс при скролле:
+// листаешь страницу — фон ехает вверх и снизу появляются новые фотки
 (function(){
   var host = document.getElementById("bgcollage");
   var resizeTimer;
+  var TRAVEL = 0.45; // насколько фон отстаёт от страницы (0..1)
+  var order = [];
+
+  function shuffled(){
+    var a = [];
+    for (var i = 1; i <= 26; i++) a.push(i);
+    for (var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
 
   function build(){
     host.innerHTML = "";
     var W = window.innerWidth, H = window.innerHeight;
-    // сколько ячеек нужно, чтобы покрыть экран (26 фото + запас на пропорции)
+    var maxScroll = Math.max(0, document.documentElement.scrollHeight - H);
+    // высота коллажа: экран + весь путь скролла * TRAVEL + запас
+    var collageH = H + maxScroll * TRAVEL + H * 0.5;
     var cols = Math.max(4, Math.round(Math.sqrt(26 * W / H)));
-    var rows = Math.ceil(26 / cols);
-    var cellW = W / cols, cellH = H / rows;
+    var rowsScreen = Math.ceil(26 / cols); // ячеек на один экран
+    var cellW = W / cols, cellH = H / rowsScreen;
+    var rows = Math.ceil(collageH / cellH);
     // плитка крупнее ячейки — соседи перекрываются, зазоров нет даже под углом
     var tileW = cellW * 1.7, tileH = cellH * 1.7;
+    if (!order.length) order = shuffled();
     var n = 0;
 
-    // каждая ячейка сетки занята фото (26 фото + повторы — дыр не остаётся)
+    // каждая ячейка сетки занята фото (26 фото крутятся по кругу — дыр нет)
     for (var r = 0; r < rows; r++){
       for (var c = 0; c < cols; c++){
         n++;
-        var photo = ((n - 1) % 26) + 1;
+        var photo = order[(n - 1) % 26];
         var t = document.createElement("div");
         t.className = "tile";
         t.style.width = Math.round(tileW) + "px";
@@ -229,13 +248,24 @@
         host.appendChild(t);
       }
     }
+    update();
   }
 
-  build();
+  function update(){
+    var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+    host.style.transform = "translate3d(0," + (-y * TRAVEL).toFixed(1) + "px,0)";
+  }
+
+  window.addEventListener("scroll", update, {passive:true});
   window.addEventListener("resize", function(){
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(build, 250);
   });
+
+  build();
+  // после полной загрузки страница может изменить высоту — пересобираем
+  window.addEventListener("load", build);
+  window.__rebuildCollage = build;
 })();
 
 // Музыка: song.mp3 в папке
@@ -266,6 +296,9 @@
       lockScreen.style.display = 'none';
       mainContent.style.display = 'block';
       codeInput.value = '';
+      // страница стала высокой — пересобираем фон под её высоту
+      if (window.__rebuildCollage) window.__rebuildCollage();
+      setTimeout(() => { if (window.__rebuildCollage) window.__rebuildCollage(); }, 600);
     } else {
       errorMsg.style.opacity = '1';
       setTimeout(() => { errorMsg.style.opacity = '0'; }, 2000);
