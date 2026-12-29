@@ -120,9 +120,12 @@
     padding:14px 28px;cursor:pointer;letter-spacing:.03em;transition:.25s;
     box-shadow:0 10px 30px rgba(0,0,0,.45)}
   #galaBtn:hover{background:rgba(216,164,95,.16);transform:translateY(-2px);color:#f0d3a1}
-  #galaOverlay{display:none;position:fixed;inset:0;z-index:9000;overflow:hidden;
+  #galaOverlay{display:none;position:fixed;inset:0;z-index:9000;overflow:hidden;opacity:1;
+    transition:opacity 1.15s ease;
     background:radial-gradient(ellipse at center,#0c0722 0%,#03010a 72%)}
   #galaOverlay.open{display:block}
+  /* автозакрытие (и ручное): галактика плавно гаснет, страница проступает сквозь неё */
+  #galaOverlay.closing{opacity:0}
   #galaScene{position:absolute;inset:0;transform:scale(.18);opacity:0;
     transition:transform 2s cubic-bezier(.2,.6,.3,1),opacity .8s ease}
   #galaOverlay.on #galaScene{transform:scale(1);opacity:1}
@@ -920,7 +923,7 @@
   function open(){
     clearTimers();
     overlay.classList.add("open");
-    overlay.classList.remove("on", "galaxy-on");
+    overlay.classList.remove("on", "galaxy-on", "flashing", "closing");
     galaxyBox.classList.remove("show");
     wordsHost.classList.remove("spin", "heart");
     caption.classList.remove("show");
@@ -971,17 +974,26 @@
       wordsHost.classList.add("heart");
       if (heartName) heartName.classList.add("show");
     }, 18600));
+    // автозакрытие: сердце бьётся ~6 секунд — и галактика сама плавно гаснет,
+    // возвращая её на сайт к кнопке (дальше по тексту). Кнопка «закрыть» — запасная.
+    timers.push(setTimeout(close, 24600));
   }
 
+  // плавное закрытие — и по таймеру, и по кнопке/Esc: сначала вся галактика
+  // гаснет в прозрачность (страница под ней уже видна и прокручивается),
+  // классы сбрасываем только когда экран невидим, чтобы ничего не прыгало
   function close(){
+    if (!overlay.classList.contains("open") || overlay.classList.contains("closing")) return;
     clearTimers();
     document.body.style.overflow = "";
-    overlay.classList.remove("on", "galaxy-on");
-    galaxyBox.classList.remove("show");
-    wordsHost.classList.remove("spin", "heart");
-    if (heartName) heartName.classList.remove("show");
-    caption.classList.remove("show");
-    setTimeout(function(){ overlay.classList.remove("open"); }, 450);
+    overlay.classList.add("closing");
+    setTimeout(function(){
+      overlay.classList.remove("open", "on", "galaxy-on", "flashing", "closing");
+      galaxyBox.classList.remove("show");
+      wordsHost.classList.remove("spin", "heart");
+      if (heartName) heartName.classList.remove("show");
+      caption.classList.remove("show");
+    }, 1180);
   }
 
   btn.addEventListener("click", open);
