@@ -127,13 +127,13 @@
   @keyframes tw{0%,100%{opacity:.2}50%{opacity:1}}
   #galaWords{position:absolute;inset:0;pointer-events:none}
   .gw{position:absolute;white-space:nowrap;font-family:Georgia,serif;font-style:italic;
-    transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(0);opacity:0;
-    text-shadow:0 2px 16px rgba(0,0,0,.85)}
-  #galaOverlay.words-on .gw{animation:pop .45s cubic-bezier(.2,1.5,.4,1) forwards}
-  @keyframes pop{
-    0%{transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(0);opacity:0}
-    55%{transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(1.3);opacity:1}
-    100%{transform:translate(-50%,-50%) rotate(var(--rot,0deg)) scale(1);opacity:1}}
+    opacity:0;pointer-events:none;will-change:transform,opacity,left,top;
+    text-shadow:0 2px 14px rgba(0,0,0,.9)}
+  #galaCaption{position:absolute;left:0;right:0;bottom:28px;text-align:center;
+    font-family:Georgia,serif;font-style:italic;color:#f0d3a1;font-size:17px;
+    letter-spacing:.16em;opacity:0;transform:translateY(12px);pointer-events:none;
+    transition:opacity 1.4s ease,transform 1.4s ease;text-shadow:0 0 24px rgba(240,180,90,.55)}
+  #galaCaption.show{opacity:1;transform:translateY(0)}
   #galaFlash{position:absolute;inset:0;pointer-events:none;opacity:0;
     background:radial-gradient(circle,rgba(255,255,255,.9),rgba(255,238,215,.3) 45%,transparent 72%)}
   #galaOverlay.flashing #galaFlash{opacity:.85;transition:none}
@@ -211,6 +211,7 @@
     <div id="galaWords"></div>
   </div>
   <div id="galaFlash"></div>
+  <div id="galaCaption">млечный путь</div>
   <button id="galaClose">закрыть ✕</button>
 </div>
 
@@ -313,16 +314,18 @@
   };
 })();
 
-// ГАЛАКТИКА: кнопка «нажимать только принцессам» → приближение → слова-комплименты
+// ГАЛАКТИКА: приближение → взрыв комплиментов → сборка в Млечный Путь
 (function(){
   var overlay = document.getElementById("galaOverlay");
   var btn = document.getElementById("galaBtn");
   var closeBtn = document.getElementById("galaClose");
   var starsHost = document.getElementById("galaStars");
   var wordsHost = document.getElementById("galaWords");
+  var caption = document.getElementById("galaCaption");
   var timers = [];
+  var nodes = [];
 
-  // комплименты, из которых «собрана» галактика
+  // комплименты, из которых собрана галактика
   var COMPLIMENTS = [
     "твои глаза тёплые",
     "твоя улыбка — выключатель света",
@@ -337,12 +340,28 @@
     "ты делаешь обычные дни другими",
     "в тебе всё честно",
     "ты — моё любимое совпадение",
-    "тебя невозможно забыть"
+    "тебя невозможно забыть",
+    "у тебя добрая душа",
+    "ты удивительно настоящая",
+    "с тобой легко",
+    "тебя хочется оберегать",
+    "ты — свет в окне",
+    "твоя тишина успокаивает",
+    "ты не похожа ни на кого",
+    "в тебе есть магия",
+    "ты — как глоток свежего воздуха",
+    "тебе идёт любая погода",
+    "ты умеешь слышать",
+    "в тебе столько силы",
+    "ты — редкий человек",
+    "ты — моё любимое утро",
+    "тебя хочется слушать вечно",
+    "ты — маленькое счастье"
   ];
 
   function makeStars(){
     if (starsHost.childNodes.length) return;
-    for (var i = 0; i < 160; i++){
+    for (var i = 0; i < 200; i++){
       var s = document.createElement("i");
       s.className = "st";
       var size = Math.random() < 0.15 ? 3 : (Math.random() < 0.5 ? 1 : 2);
@@ -357,65 +376,80 @@
     }
   }
 
-  function placeWords(){
+  // все слова лежат в финальных точках спирали; состояния — через transform
+  function buildGalaxy(){
     wordsHost.innerHTML = "";
+    nodes = [];
     var W = window.innerWidth, H = window.innerHeight;
     var cx = W / 2, cy = H / 2;
-    var radius = Math.min(W, H) * 0.36;
-    var nodes = [];
-    // раскладка по спирали галактики (две рукава)
-    for (var i = 0; i < COMPLIMENTS.length; i++){
-      var t = i / COMPLIMENTS.length;
-      var angle = t * Math.PI * 3.2 + (i % 2) * Math.PI;
-      var r = radius * (0.5 + t * 0.75);
-      var x = cx + Math.cos(angle) * r * 1.35;
-      var y = cy + Math.sin(angle) * r;
-      var w = document.createElement("div");
-      w.className = "gw";
-      w.textContent = COMPLIMENTS[i];
-      w.style.setProperty("--rot", ((Math.random() * 16) - 8).toFixed(1) + "deg");
-      var fs = 14 + Math.round(Math.random() * 8);
-      w.style.fontSize = fs + "px";
-      w.style.color = i % 3 === 0 ? "#f0d3a1" : (i % 3 === 1 ? "#e8b7c8" : "#f3e9d8");
-      w.style.animationDelay = (i * 0.28).toFixed(2) + "s"; // одно за другим, резко
-      wordsHost.appendChild(w);
-      nodes.push({ el: w, x: x, y: y });
+    var maxR = Math.min(W, H) * 0.46;
+    var N = W < 600 ? 90 : 130; // очень много комплиментов
+    for (var i = 0; i < N; i++){
+      var t = i / N;
+      var arm = i % 2; // два рукава спирали
+      var ang = arm * Math.PI + t * Math.PI * 4 + (Math.random() - 0.5) * 0.5;
+      var r = maxR * (0.12 + 0.88 * Math.pow(t, 0.75)) * (0.9 + Math.random() * 0.2);
+      var x = cx + Math.cos(ang) * r * 1.45;
+      var y = cy + Math.sin(ang) * r * 0.6;
+      var fs = 12 + Math.round(Math.random() * 7);
+
+      var el = document.createElement("div");
+      el.className = "gw";
+      el.textContent = COMPLIMENTS[i % COMPLIMENTS.length];
+      el.style.left = Math.round(x) + "px";
+      el.style.top = Math.round(y) + "px";
+      el.style.fontSize = fs + "px";
+      el.style.color = i % 3 === 0 ? "#f0d3a1" : (i % 3 === 1 ? "#e8b7c8" : "#f3e9d8");
+      // старт: свёрнуты в центре экрана
+      el.style.transform = "translate(" + Math.round(cx - x) + "px," + Math.round(cy - y) + "px) scale(.15)";
+      wordsHost.appendChild(el);
+      nodes.push({ el: el, x: x, y: y, cx: cx, cy: cy, fs: fs, t: t });
     }
-    // вписываем в экран по реальной ширине слова
-    function clampAll(){
-      nodes.forEach(function(n){
-        var hw = n.el.offsetWidth / 2 + 10;
-        var hh = n.el.offsetHeight / 2 + 8;
-        n.x = Math.max(hw, Math.min(W - hw, n.x));
-        n.y = Math.max(hh, Math.min(H - hh, n.y));
-      });
-    }
-    clampAll();
-    // расталкиваем наложения (по вертикали), затем снова вписываем
-    for (var pass = 0; pass < 8; pass++){
-      var moved = false;
-      for (var a = 0; a < nodes.length; a++){
-        for (var b = a + 1; b < nodes.length; b++){
-          var na = nodes[a], nb = nodes[b];
-          var dx = Math.abs(na.x - nb.x);
-          var dy = Math.abs(na.y - nb.y);
-          var needX = (na.el.offsetWidth + nb.el.offsetWidth) / 2 + 8;
-          var needY = (na.el.offsetHeight + nb.el.offsetHeight) / 2 + 6;
-          if (dx < needX && dy < needY){
-            var push = (needY - dy) / 2 + 1;
-            var dir = na.y <= nb.y ? -1 : 1;
-            na.y += dir * push;
-            nb.y -= dir * push;
-            moved = true;
-          }
-        }
-      }
-      clampAll();
-      if (!moved) break;
-    }
+    // вписываем в экран по реальной ширине
     nodes.forEach(function(n){
-      n.el.style.left = Math.round(n.x) + "px";
-      n.el.style.top = Math.round(n.y) + "px";
+      var hw = n.el.offsetWidth / 2 + 8;
+      var hh = n.el.offsetHeight / 2 + 6;
+      var nx = Math.max(hw, Math.min(W - hw, n.x));
+      var ny = Math.max(hh, Math.min(H - hh, n.y));
+      if (nx !== n.x || ny !== n.y){
+        n.x = nx; n.y = ny;
+        n.el.style.left = Math.round(nx) + "px";
+        n.el.style.top = Math.round(ny) + "px";
+        n.el.style.transform = "translate(" + Math.round(n.cx - nx) + "px," + Math.round(n.cy - ny) + "px) scale(.15)";
+      }
+    });
+  }
+
+  // фаза 1: резкий взрыв — комплименты разлетаются по всему экрану
+  function burst(){
+    nodes.forEach(function(n){
+      var delay = (Math.random() * 0.45).toFixed(2);
+      n.el.style.transition =
+        "transform 1s cubic-bezier(.15,.85,.3,1) " + delay + "s," +
+        " opacity .35s ease " + delay + "s," +
+        " font-size 1s ease " + delay + "s";
+      // случайная точка экрана
+      var W = window.innerWidth, H = window.innerHeight;
+      var bx = 70 + Math.random() * (W - 140);
+      var by = 50 + Math.random() * (H - 100);
+      n.bx = bx; n.by = by;
+      void n.el.offsetWidth; // форсируем reflow до смены transform
+      n.el.style.transform = "translate(" + Math.round(bx - n.x) + "px," + Math.round(by - n.y) + "px) scale(1.15)";
+      n.el.style.fontSize = (n.fs + 8) + "px";
+      n.el.style.opacity = "1";
+    });
+  }
+
+  // фаза 2: комплименты собираются в спираль Млечного Пути
+  function assemble(){
+    nodes.forEach(function(n){
+      var delay = (n.t * 1.1).toFixed(2); // сборка по порядку спирали — от центра к краям
+      n.el.style.transition =
+        "transform 1.7s cubic-bezier(.4,0,.2,1) " + delay + "s," +
+        " font-size 1.7s ease " + delay + "s";
+      void n.el.offsetWidth;
+      n.el.style.transform = "translate(0,0) scale(1)";
+      n.el.style.fontSize = n.fs + "px";
     });
   }
 
@@ -426,30 +460,33 @@
 
   function open(){
     clearTimers();
-    overlay.classList.add("open"); // сначала показываем — иначе размеры слов = 0
-    makeStars();
-    placeWords();
+    overlay.classList.add("open");
+    overlay.classList.remove("on");
+    caption.classList.remove("show");
     document.body.style.overflow = "hidden";
-    overlay.classList.remove("on", "words-on", "flashing");
-    // форсируем reflow, чтобы анимация приближения стартовала заново
+    makeStars();
+    buildGalaxy();
     void overlay.offsetWidth;
     requestAnimationFrame(function(){
-      overlay.classList.add("on"); // приближение камеры к галактике (~2с)
+      overlay.classList.add("on"); // приближение к галактике (~2с)
     });
-    // резкая вспышка + слова
     timers.push(setTimeout(function(){
+      // вспышка + взрыв комплиментов
       overlay.classList.add("flashing");
-      overlay.classList.add("words-on");
-      timers.push(setTimeout(function(){
-        overlay.classList.remove("flashing");
-      }, 120));
+      burst();
+      timers.push(setTimeout(function(){ overlay.classList.remove("flashing"); }, 140));
     }, 2100));
+    timers.push(setTimeout(assemble, 4600));     // сборка в Млечный Путь
+    timers.push(setTimeout(function(){           // подпись
+      caption.classList.add("show");
+    }, 7400));
   }
 
   function close(){
     clearTimers();
     document.body.style.overflow = "";
-    overlay.classList.remove("on", "words-on", "flashing");
+    overlay.classList.remove("on");
+    caption.classList.remove("show");
     setTimeout(function(){ overlay.classList.remove("open"); }, 450);
   }
 
