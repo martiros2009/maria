@@ -549,12 +549,11 @@
       wordsHost.appendChild(el);
       nodes.push({ el: el, x: x, y: y, fs: fs, wave: i < 9 ? 0 : 1, dx: 0, dy: 0, rfs: fs });
     }
-    // вписываем в экран по реальной ширине
+    // вписываем в экран по реальной ширине (left — это левый край, не центр!)
     nodes.forEach(function(n){
-      var hw = n.el.offsetWidth / 2 + 8;
-      var hh = n.el.offsetHeight / 2 + 6;
-      n.x = Math.max(hw, Math.min(W - hw, n.x));
-      n.y = Math.max(hh, Math.min(H - hh, n.y));
+      var w = n.el.offsetWidth, h = n.el.offsetHeight;
+      n.x = Math.max(4, Math.min(W - w - 4, n.x));
+      n.y = Math.max(4, Math.min(H - h - 4, n.y));
       n.el.style.left = Math.round(n.x) + "px";
       n.el.style.top = Math.round(n.y) + "px";
     });
@@ -586,6 +585,11 @@
       var h = n.el.offsetHeight;
       n.dx = Math.round(tcx - n.x - w / 2);
       n.dy = Math.round(tcy - n.y - h / 2);
+      // держим крупное слово внутри экрана
+      if (n.x + n.dx + w > W - 6) n.dx = Math.round(W - 6 - w - n.x);
+      if (n.x + n.dx < 6) n.dx = Math.round(6 - n.x);
+      if (n.y + n.dy + h > H - 6) n.dy = Math.round(H - 6 - h - n.y);
+      if (n.y + n.dy < 6) n.dy = Math.round(6 - n.y);
       n.rfs = fs;
       n.el.style.fontSize = n.fs + "px"; // возвращаем мелкий размер
     });
@@ -657,7 +661,7 @@
       showWave(0);
       timers.push(setTimeout(function(){ overlay.classList.remove("flashing"); }, 140));
     }, 2100));
-    timers.push(setTimeout(function(){ hideWave(0, ".5"); }, 7200));  // отдалились
+    timers.push(setTimeout(function(){ hideWave(0, "0"); }, 7200));   // уходят, чтобы не мешали читать
     timers.push(setTimeout(function(){ showWave(1); }, 7500));         // волна 2
     timers.push(setTimeout(function(){ hideWave(1, ".9"); }, 12500)); // отдалились
     // комплименты отдалились — проступает настоящий Млечный Путь
