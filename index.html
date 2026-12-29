@@ -161,6 +161,8 @@
     padding:26px 12px 8px;letter-spacing:.04em;max-width:430px;margin:0 auto}
   footer .sig{font-family:Georgia,serif;font-style:italic;color:var(--gold-dim);font-size:14px;margin-top:8px}
 </style>
+<!-- Если браузер вообще не запускает JavaScript — подарок всё равно открывается (без замка и украшений) -->
+<noscript><style>#lockScreen{display:none!important}#mainContent{display:block!important}</style></noscript>
 </head>
 <body>
 <!-- Защитный экран -->
@@ -250,7 +252,10 @@
   // Кодовое слово — «принцесса». Записано escape-последовательностями (чистый
   // ASCII): так совпадение не зависит от кодировки, в которой браузер прочёл
   // файл или сервер его отдал.
-  const PASSWORD = '\u043f\u0440\u0438\u043d\u0446\u0435\u0441\u0441\u0430';
+  const PASSWORD = '\u043f\u0440\u0438\u043d\u0446\u0435\u0441\u0441\u0430'; // «принцесса»
+  // Раскладка наоборот: если слово напечатали на английской клавиатуре
+  // (ghbywtccf вместо принцесса), приводим его к русской раскладке.
+  const EN2RU = {q:'\u0439',w:'\u0446',e:'\u0443',r:'\u043a',t:'\u0435',y:'\u043d',u:'\u0433',i:'\u0448',o:'\u0449',p:'\u0437','[':'\u0445',']':'\u044a',a:'\u0444',s:'\u044b',d:'\u0432',f:'\u0430',g:'\u043f',h:'\u0440',j:'\u043e',k:'\u043b',l:'\u0434',';':'\u0436',"'":'\u044d',z:'\u044f',x:'\u0447',c:'\u0441',v:'\u043c',b:'\u0438',n:'\u0442',m:'\u044c',',':'\u0431','.':'\u044e'};
 
   function normalizeWord(s) {
     return (s || '')
@@ -266,7 +271,8 @@
   function unlock() {
     if (opened) return; // кнопка запускает unlock дважды (inline + listener) — второй раз мимо
     const entered = normalizeWord(codeInput.value);
-    if (entered === PASSWORD) {
+    const enteredViaEnLayout = entered.split('').map(function(ch){ return EN2RU[ch] || ch; }).join('');
+    if (entered === PASSWORD || enteredViaEnLayout === PASSWORD) {
       opened = true;
       lockScreen.style.display = 'none';
       mainContent.style.display = 'block';
