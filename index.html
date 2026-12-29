@@ -426,6 +426,58 @@
       n.el.style.opacity = "1";
     });
   }
+
+  // третья волна: много комплиментов прилетают со всех краёв экрана и собираются в спираль
+  function buildWave3(){
+    wordsHost.innerHTML = "";
+    nodes = [];
+    var W = window.innerWidth, H = window.innerHeight;
+    var cx = W / 2, cy = H / 2;
+    var maxR = Math.min(W, H) * 0.46;
+    var N = 180; // много слов — чтобы галактика выглядела плотной
+    for (var i = 0; i < N; i++){
+      var t = i / N;
+      var arm = i % 2;
+      var angle = arm * Math.PI + t * Math.PI * 4.2 + (Math.random() - 0.5) * 0.6;
+      var r = maxR * (0.12 + 0.88 * Math.pow(t, 0.75)) * (0.9 + Math.random() * 0.2);
+      var x = cx + Math.cos(angle) * r * 1.45;
+      var y = cy + Math.sin(angle) * r * 0.6;
+      var fs = 10 + Math.round(Math.random() * 4);
+
+      var el = document.createElement("div");
+      el.className = "gw";
+      el.textContent = COMPLIMENTS[i % COMPLIMENTS.length];
+      // старт: со всех краёв экрана к центру
+      var edge = Math.floor(Math.random() * 4);
+      var startX, startY;
+      if (edge === 0) { startX = -100; startY = Math.random() * H; }
+      else if (edge === 1) { startX = W + 100; startY = Math.random() * H; }
+      else if (edge === 2) { startX = Math.random() * W; startY = -100; }
+      else { startX = Math.random() * W; startY = H + 100; }
+      el.style.left = Math.round(startX) + "px";
+      el.style.top = Math.round(startY) + "px";
+      el.style.fontSize = fs + "px";
+      el.style.color = i % 3 === 0 ? "#f0d3a1" : (i % 3 === 1 ? "#e8b7c8" : "#f3e9d8");
+      el.style.opacity = "0";
+      wordsHost.appendChild(el);
+      nodes.push({ el: el, x: x, y: y, fs: fs, t: t, startX: startX, startY: startY });
+    }
+  }
+
+  // волна комплиментов прилетает со всех краёв к спирали
+  function flyInWave3(){
+    nodes.forEach(function(n, k){
+      var delay = (k * 0.03).toFixed(2);
+      n.el.style.transition =
+        "transform 1.6s cubic-bezier(.3,1,.4,1) " + delay + "s," +
+        " opacity .6s ease " + delay + "s," +
+        " font-size 1.6s ease " + delay + "s";
+      void n.el.offsetWidth;
+      n.el.style.transform = "translate(" + Math.round(n.x - n.startX) + "px," + Math.round(n.y - n.startY) + "px)";
+      n.el.style.fontSize = n.fs + "px";
+      n.el.style.opacity = "1";
+    });
+  }
 }
 });
 
