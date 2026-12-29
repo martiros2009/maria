@@ -1,3 +1,7 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
 <!--
   ============================================================
   ПОДАРОК ДЛЯ МАРИИ — ИНСТРУКЦИЯ
@@ -14,10 +18,6 @@
      Один файл index.html не отправляй — картинки оторвутся.
   ============================================================
 -->
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Дорогая Мария ❤️</title>
 <style>
@@ -62,7 +62,7 @@
   @keyframes swing{0%,100%{transform:translateY(0) rotate(.1deg)}50%{transform:translateY(-3px) rotate(-.1deg)}}
   /* Содержимое */
   .wrap{position:relative;z-index:10;max-width:430px;margin:0 auto;padding:20px 14px 120px}
-  .cover{background:rgba(13,9,17,.92);border-radius:24px;min-height:84vh;
+  .cover{position:relative;background:rgba(13,9,17,.92);border-radius:24px;min-height:84vh;
     display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
     padding:32px 18px;border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.5);margin:0 auto}
   h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(30px,8vw,50px);
@@ -78,13 +78,16 @@
   section.block::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;
     background:linear-gradient(90deg,var(--gold),var(--rose));opacity:.6}
   h2{font-family:Georgia,serif;font-size:clamp(19px,5vw,26px);font-weight:400;line-height:1.34;margin-bottom:16px}
+  .kicker{font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold-dim);
+    display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .kicker::after{content:"";flex:1;height:1px;background:var(--line)}
   p{color:#e8dcc6;font-size:16px;max-width:360px}
   .drop{font-family:Georgia,serif;font-style:italic;color:var(--rose);
     border-left:2px solid var(--gold-dim);padding-left:16px;margin:16px 0 4px}
   .words p{opacity:0;transform:translateY(12px);animation:fadeUp .8s ease forwards}
-  .words p:nth-child(1){animation-delay:.2s}.words p:nth-child(2){animation-delay:.45s}
-  .words p:nth-child(3){animation-delay:.7s}.words p:nth-child(4){animation-delay:.95s}
-  .words p:nth-child(5){animation-delay:1.2s}
+  .words p:nth-of-type(1){animation-delay:.2s}.words p:nth-of-type(2){animation-delay:.45s}
+  .words p:nth-of-type(3){animation-delay:.7s}.words p:nth-of-type(4){animation-delay:.95s}
+  .words p:nth-of-type(5){animation-delay:1.2s}
   /* Письмо */
   .letter{position:relative;border-radius:20px;border:1px solid var(--line);overflow:hidden;
     background:var(--paper2);box-shadow:0 14px 40px rgba(0,0,0,.45)}
@@ -165,12 +168,14 @@
   <div style="font-family:Georgia,serif;font-size:clamp(24px,8vw,40px);line-height:1.2;margin-bottom:12px">Дорогая Мария ❤️</div>
   <div style="font-size:14px;color:var(--muted);max-width:320px;margin-bottom:24px">я собрал это для тебя — чтобы ты знала, как ты выглядишь в моих глазах.</div>
   <div style="position:relative;width:100%;max-width:320px">
-    <input type="password" id="codeInput" placeholder="Введи кодовое слово" style="width:100%;padding:16px 14px;border:1px solid var(--line);border-radius:18px;background:var(--paper);color:var(--text);font-size:16px;letter-spacing:.02em;outline:none;transition:.2s" autocomplete="off">
+    <input type="password" id="codeInput" placeholder="Введи кодовое слово" autocorrect="off" autocapitalize="none" spellcheck="false" style="width:100%;padding:16px 14px;border:1px solid var(--line);border-radius:18px;background:var(--paper);color:var(--text);font-size:16px;letter-spacing:.02em;outline:none;transition:.2s" autocomplete="off">
     <div id="hint" style="font-size:12px;color:var(--gold-dim);margin-top:8px;letter-spacing:.04em;opacity:.8">Как я тебя люблю называть</div>
-    <div id="errorMsg" style="font-size:12px;color:#ff6b6b;margin-top:8px;opacity:0;transition:.3s">Неверное слово. Попробуй ещё раз.</div>
+    <div id="errorMsg" style="font-size:13px;color:#ff6b6b;margin-top:8px;opacity:0;transition:.3s">Неверное слово. Подсказка — прямо над полем.</div>
   </div>
-  <button id="unlockBtn" style="margin-top:18px;padding:12px 32px;border:none;border-radius:20px;background:var(--gold);color:#0a0610;font-size:15px;font-weight:600;letter-spacing:.02em;cursor:pointer;transition:.2s">Открыть подарок</button>
+  <button id="unlockBtn" onclick="if(window.__tryUnlock)window.__tryUnlock()" style="margin-top:18px;padding:12px 32px;border:none;border-radius:20px;background:var(--gold);color:#0a0610;font-size:15px;font-weight:600;letter-spacing:.02em;cursor:pointer;transition:.2s">Открыть подарок</button>
 </div>
+
+
 
 <div id="mainContent" style="display:none">
 <div id="bgcollage" aria-hidden="true"></div>
@@ -227,8 +232,75 @@
   <div id="galaCaption">млечный путь</div>
   <button id="galaClose">закрыть ✕</button>
 </div>
+</div><!-- /mainContent -->
+
+<!-- Замок: отдельный скрипт перед большим скриптом украшений. Живёт сам по себе:
+     если большой скрипт ниже упадёт/не распарсится, замок всё равно сработает. -->
+<script>
+// Проверка пароля — отдельный скрипт: открытие подарка не зависит от того,
+// что делают украшения страницы (фото, музыка, галактика) в большом скрипте ниже.
+(function(){
+  const lockScreen = document.getElementById('lockScreen');
+  const mainContent = document.getElementById('mainContent');
+  const codeInput = document.getElementById('codeInput');
+  const unlockBtn = document.getElementById('unlockBtn');
+  const errorMsg = document.getElementById('errorMsg');
+  if (!lockScreen || !mainContent || !codeInput || !unlockBtn) return;
+
+  // Кодовое слово — «принцесса». Записано escape-последовательностями (чистый
+  // ASCII): так совпадение не зависит от кодировки, в которой браузер прочёл
+  // файл или сервер его отдал.
+  const PASSWORD = '\u043f\u0440\u0438\u043d\u0446\u0435\u0441\u0441\u0430';
+
+  function normalizeWord(s) {
+    return (s || '')
+      .normalize('NFC')
+      .replace(/[\u200b\ufeff]/g, '')        // незаметные символы мобильных клавиатур
+      .trim()
+      .replace(/^[«"'«»\s]+|[«"'»\s]+$/g, '') // кавычки, если вставили с ними
+      .toLowerCase()
+      .replace(/ё/g, 'е');
+  }
+
+  let opened = false;
+  function unlock() {
+    if (opened) return; // кнопка запускает unlock дважды (inline + listener) — второй раз мимо
+    const entered = normalizeWord(codeInput.value);
+    if (entered === PASSWORD) {
+      opened = true;
+      lockScreen.style.display = 'none';
+      mainContent.style.display = 'block';
+      codeInput.value = '';
+      // каждое украшение запускаем отдельно и в try/catch: сбой одного
+      // не должен мешать открытию и остальным
+      try { if (window.__playSong) window.__playSong(); } catch (e) {}
+      try { if (window.__rebuildCollage) window.__rebuildCollage(); } catch (e) {}
+      setTimeout(function() {
+        try { if (window.__rebuildCollage) window.__rebuildCollage(); } catch (e) {}
+      }, 600);
+    } else {
+      // ошибка не мигает и не исчезает сама — видна, пока слово не исправят
+      errorMsg.style.opacity = '1';
+      codeInput.style.borderColor = '#ff6b6b';
+      codeInput.focus();
+      codeInput.select();
+    }
+  }
+
+  window.__tryUnlock = unlock; // запасной запуск — кнопка также дёргает это через inline onclick
+  unlockBtn.addEventListener('click', unlock);
+  codeInput.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') unlock();
+  });
+  codeInput.addEventListener('input', function() {
+    errorMsg.style.opacity = '0';
+    codeInput.style.borderColor = '';
+  });
+})();
+</script>
 
 <script>
+
 // Куча из всех 26 фото — плотная сетка на весь экран + параллакс при скролле:
 // листаешь страницу — фон ехает вверх и снизу появляются новые фотки
 (function(){
@@ -321,9 +393,11 @@
   // вызывается из обработчика клика — браузер разрешает звук
   window.__playSong = function(){
     if (!a) return null;
-    var p = a.play();
-    if (p && p.catch) p.catch(function(){});
-    return p;
+    try {
+      var p = a.play();
+      if (p && p.catch) p.catch(function(){});
+      return p;
+    } catch (e) { return null; }
   };
 })();
 
@@ -415,7 +489,7 @@
   // волна комплиментов прилетает со всех краёв к спирали
   function flyInWave3(){
     nodes.forEach(function(n, k){
-      var delay = (k * 0.03).toFixed(2);
+      var delay = (k * 0.014).toFixed(2); // 180 слов: последний прилетает ~через 2.5с + 1.6с полёт
       n.el.style.transition =
         "transform 1.6s cubic-bezier(.3,1,.4,1) " + delay + "s," +
         " opacity .6s ease " + delay + "s," +
@@ -426,62 +500,6 @@
       n.el.style.opacity = "1";
     });
   }
-
-  // третья волна: много комплиментов прилетают со всех краёв экрана и собираются в спираль
-  function buildWave3(){
-    wordsHost.innerHTML = "";
-    nodes = [];
-    var W = window.innerWidth, H = window.innerHeight;
-    var cx = W / 2, cy = H / 2;
-    var maxR = Math.min(W, H) * 0.46;
-    var N = 180; // много слов — чтобы галактика выглядела плотной
-    for (var i = 0; i < N; i++){
-      var t = i / N;
-      var arm = i % 2;
-      var angle = arm * Math.PI + t * Math.PI * 4.2 + (Math.random() - 0.5) * 0.6;
-      var r = maxR * (0.12 + 0.88 * Math.pow(t, 0.75)) * (0.9 + Math.random() * 0.2);
-      var x = cx + Math.cos(angle) * r * 1.45;
-      var y = cy + Math.sin(angle) * r * 0.6;
-      var fs = 10 + Math.round(Math.random() * 4);
-
-      var el = document.createElement("div");
-      el.className = "gw";
-      el.textContent = COMPLIMENTS[i % COMPLIMENTS.length];
-      // старт: со всех краёв экрана к центру
-      var edge = Math.floor(Math.random() * 4);
-      var startX, startY;
-      if (edge === 0) { startX = -100; startY = Math.random() * H; }
-      else if (edge === 1) { startX = W + 100; startY = Math.random() * H; }
-      else if (edge === 2) { startX = Math.random() * W; startY = -100; }
-      else { startX = Math.random() * W; startY = H + 100; }
-      el.style.left = Math.round(startX) + "px";
-      el.style.top = Math.round(startY) + "px";
-      el.style.fontSize = fs + "px";
-      el.style.color = i % 3 === 0 ? "#f0d3a1" : (i % 3 === 1 ? "#e8b7c8" : "#f3e9d8");
-      el.style.opacity = "0";
-      wordsHost.appendChild(el);
-      nodes.push({ el: el, x: x, y: y, fs: fs, t: t, startX: startX, startY: startY });
-    }
-  }
-
-  // волна комплиментов прилетает со всех краёв к спирали
-  function flyInWave3(){
-    nodes.forEach(function(n, k){
-      var delay = (k * 0.03).toFixed(2);
-      n.el.style.transition =
-        "transform 1.6s cubic-bezier(.3,1,.4,1) " + delay + "s," +
-        " opacity .6s ease " + delay + "s," +
-        " font-size 1.6s ease " + delay + "s";
-      void n.el.offsetWidth;
-      n.el.style.transform = "translate(" + Math.round(n.x - n.startX) + "px," + Math.round(n.y - n.startY) + "px)";
-      n.el.style.fontSize = n.fs + "px";
-      n.el.style.opacity = "1";
-    });
-  }
-}
-});
-
-});
 
   function makeStars(){
     if (starsHost.childNodes.length) return;
@@ -505,6 +523,7 @@
   // звёзды собираются в «корзины» по цвету и рисуются одним fill на корзину,
   // иначе 15000 отдельных fill() убивают рендерер
   function drawMilkyWay(){
+    if (!window.Path2D) return; // старые браузеры: просто без canvas-галактики, слова останутся
     var W = window.innerWidth, H = window.innerHeight;
     var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     var px = Math.min(1, 1600 / Math.max(1, W * dpr)); // не даём холсту раздуться
@@ -513,6 +532,7 @@
     canvas.style.width = W + "px";
     canvas.style.height = H + "px";
     var ctx = canvas.getContext("2d");
+    if (!ctx) return;
     ctx.setTransform(dpr * px, 0, 0, dpr * px, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
@@ -734,10 +754,11 @@
     });
   }
 
-  // слова отдалились — на их месте проступает настоящий Млечный Путь
+  // слова собрались в спираль — на их месте проступает настоящий Млечный Путь
   function revealGalaxy(){
     overlay.classList.add("galaxy-on");
     galaxyBox.classList.add("show");
+    wordsHost.classList.add("spin"); // спираль слов медленно вращается, как галактика
     nodes.forEach(function(n){ n.el.style.opacity = ".9"; });
   }
 
@@ -751,6 +772,7 @@
     overlay.classList.add("open");
     overlay.classList.remove("on", "galaxy-on");
     galaxyBox.classList.remove("show");
+    wordsHost.classList.remove("spin");
     caption.classList.remove("show");
     document.body.style.overflow = "hidden";
     makeStars();
@@ -772,13 +794,18 @@
     timers.push(setTimeout(function(){ hideWave(0, "0"); }, 7200));   // уходят, чтобы не мешали читать
     timers.push(setTimeout(function(){ showWave(1); }, 7500));         // волна 2
     timers.push(setTimeout(function(){ hideWave(1, ".9"); }, 12500)); // отдалились
-    // комплименты отдалились — проступает настоящий Млечный Путь
+    // волна 3: плотная спираль из 180 комплиментов прилетает со всех краёв экрана
+    timers.push(setTimeout(function(){
+      buildWave3();
+      flyInWave3();
+    }, 12900));
+    // слова собрались в галактику — проступает настоящий Млечный Путь
     timers.push(setTimeout(function(){
       overlay.classList.add("flashing");
       revealGalaxy();
       timers.push(setTimeout(function(){ overlay.classList.remove("flashing"); }, 140));
-    }, 12600));
-    timers.push(setTimeout(function(){ caption.classList.add("show"); }, 15600));
+    }, 17500));
+    timers.push(setTimeout(function(){ caption.classList.add("show"); }, 19000));
   }
 
   function close(){
@@ -786,6 +813,7 @@
     document.body.style.overflow = "";
     overlay.classList.remove("on", "galaxy-on");
     galaxyBox.classList.remove("show");
+    wordsHost.classList.remove("spin");
     caption.classList.remove("show");
     setTimeout(function(){ overlay.classList.remove("open"); }, 450);
   }
@@ -794,39 +822,6 @@
   closeBtn.addEventListener("click", close);
   document.addEventListener("keydown", function(e){
     if (e.key === "Escape" && overlay.classList.contains("open")) close();
-  });
-})();
-
-// Проверка пароля
-(function(){
-  const lockScreen = document.getElementById('lockScreen');
-  const mainContent = document.getElementById('mainContent');
-  const codeInput = document.getElementById('codeInput');
-  const unlockBtn = document.getElementById('unlockBtn');
-  const errorMsg = document.getElementById('errorMsg');
-
-  const PASSWORD = 'принцесса';
-
-  function unlock() {
-    const entered = codeInput.value.trim().toLowerCase();
-    if (entered === PASSWORD.toLowerCase()) {
-      lockScreen.style.display = 'none';
-      mainContent.style.display = 'block';
-      codeInput.value = '';
-      // песня стартует вместе с открытием — она читает текст под неё
-      if (window.__playSong) window.__playSong();
-      // страница стала высокой — пересобираем фон под её высоту
-      if (window.__rebuildCollage) window.__rebuildCollage();
-      setTimeout(() => { if (window.__rebuildCollage) window.__rebuildCollage(); }, 600);
-    } else {
-      errorMsg.style.opacity = '1';
-      setTimeout(() => { errorMsg.style.opacity = '0'; }, 2000);
-    }
-  }
-
-  unlockBtn.addEventListener('click', unlock);
-  codeInput.addEventListener('keydown', function(e) {
-    if (e.key === 'Enter') unlock();
   });
 })();
 </script>
