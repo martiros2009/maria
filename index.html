@@ -198,56 +198,36 @@
     var rows = Math.ceil(26 / cols);
     var cellW = W / cols, cellH = H / rows;
     // плитка крупнее ячейки — соседи перекрываются, зазоров нет даже под углом
-    var tileW = cellW * 1.55, tileH = cellH * 1.55;
+    var tileW = cellW * 1.7, tileH = cellH * 1.7;
     var n = 0;
 
+    // каждая ячейка сетки занята фото (26 фото + повторы — дыр не остаётся)
     for (var r = 0; r < rows; r++){
       for (var c = 0; c < cols; c++){
         n++;
-        if (n > 26) break;
+        var photo = ((n - 1) % 26) + 1;
         var t = document.createElement("div");
         t.className = "tile";
         t.style.width = Math.round(tileW) + "px";
         t.style.height = Math.round(tileH) + "px";
         // центр ячейки + лёгкий сдвиг, чтобы сетка не читалась
-        var jx = (Math.random() - 0.5) * cellW * 0.3;
-        var jy = (Math.random() - 0.5) * cellH * 0.3;
+        var jx = (Math.random() - 0.5) * cellW * 0.2;
+        var jy = (Math.random() - 0.5) * cellH * 0.2;
         var left = c * cellW + cellW / 2 - tileW / 2 + jx;
         var top  = r * cellH + cellH / 2 - tileH / 2 + jy;
         t.style.left = Math.round(left) + "px";
         t.style.top  = Math.round(top) + "px";
-        var rot = (Math.random() * 36 - 18).toFixed(2); // угол до ±18°
+        var rot = (Math.random() * 30 - 15).toFixed(2); // угол до ±15°
         t.style.transform = "rotate(" + rot + "deg)";
         t.style.zIndex = Math.floor(Math.random() * 50) + 5;
         t.style.animationDelay = (Math.random() * 6) + "s";
         var img = document.createElement("img");
-        img.src = "photo" + n + ".jpg";
+        img.src = "photo" + photo + ".jpg";
         img.alt = "";
         img.onerror = function(){ this.parentNode.style.display = "none"; };
         t.appendChild(img);
         host.appendChild(t);
       }
-    }
-    // если ячеек вышло больше 26 — добиваем повторами, чтобы дыр не было
-    var extra = cols * rows - 26;
-    for (var e = 0; e < extra; e++){
-      var t2 = document.createElement("div");
-      t2.className = "tile";
-      t2.style.width = Math.round(tileW) + "px";
-      t2.style.height = Math.round(tileH) + "px";
-      var rr = Math.floor(Math.random() * rows);
-      var cc = Math.floor(Math.random() * cols);
-      t2.style.left = Math.round(cc * cellW + cellW / 2 - tileW / 2 + (Math.random()-0.5)*cellW*0.3) + "px";
-      t2.style.top  = Math.round(rr * cellH + cellH / 2 - tileH / 2 + (Math.random()-0.5)*cellH*0.3) + "px";
-      t2.style.transform = "rotate(" + (Math.random()*36-18).toFixed(2) + "deg)";
-      t2.style.zIndex = Math.floor(Math.random() * 50) + 5;
-      t2.style.animationDelay = (Math.random() * 6) + "s";
-      var img2 = document.createElement("img");
-      img2.src = "photo" + ((e % 26) + 1) + ".jpg";
-      img2.alt = "";
-      img2.onerror = function(){ this.parentNode.style.display = "none"; };
-      t2.appendChild(img2);
-      host.appendChild(t2);
     }
   }
 
