@@ -157,6 +157,17 @@
     border:1px solid var(--line);color:var(--muted);border-radius:20px;padding:9px 18px;
     font-size:13px;cursor:pointer;font-family:inherit;transition:.2s}
   #galaClose:hover{color:var(--gold);border-color:var(--gold-dim)}
+  /* Таймер «с тех пор» — самый низ страницы */
+  .timer-block{text-align:center}
+  .timer-lead{margin:0 auto;color:#e8dcc6;font-size:16px}
+  .timer-nums{display:flex;justify-content:center;gap:clamp(14px,5vw,34px);margin:20px 0 14px}
+  .tnum{min-width:62px}
+  .tnum b{display:block;font-family:Georgia,"Times New Roman",serif;font-weight:400;
+    font-size:clamp(30px,9vw,44px);line-height:1.1;color:var(--gold);
+    text-shadow:0 0 18px rgba(216,164,95,.35)}
+  .tnum span{display:block;margin-top:6px;font-size:11px;letter-spacing:.22em;
+    text-transform:uppercase;color:var(--muted)}
+  .timer-foot{font-family:Georgia,serif;font-style:italic;color:var(--rose);font-size:15px}
   footer{position:relative;z-index:10;text-align:center;color:var(--muted);font-size:12px;
     padding:26px 12px 8px;letter-spacing:.04em;max-width:430px;margin:0 auto}
   footer .sig{font-family:Georgia,serif;font-style:italic;color:var(--gold-dim);font-size:14px;margin-top:8px}
@@ -202,14 +213,26 @@
   <section class="block words">
     <div class="kicker">главное</div>
     <h2>Я не знаю, чем мы станем.<br>Я знаю только то, как ты выглядишь.</h2>
-    <p>Между нами всё сложно — я знаю. Не по-праздничному, не по-книжному. Есть несказанное, есть неловкое, есть то, что мы оба обходим стороной. Я не притворяюсь, будто у меня есть ответ. У меня его нет.</p>
-    <p>Но есть одна штука, против которой не попрёшь ни у меня, ни у тебя: когда я вижу тебя — даже в обычный день, даже в очереди за кофе, даже когда ты злишься и говоришь, что всё нормально, — я вижу человека, от которого внутри становится тихо. Не пусто. Тихо. Как бывает тихо только в комнате, где тебя по-настоящему ждут.</p>
-    <p>Я вижу, как ты смеёшься — и всё громкое в мире на секунду выключают. Я вижу, как ты смотришь чуть в сторону, когда не хочешь, чтобы тебя разгадали — и я не разгадываю. Просто смотрю. Мне не жалко.</p>
-    <p>Это не «давай будем вместе» и не обещание. Это даже не про то, что будет завтра. Это про то, что прямо сейчас, вот этими глазами, ты — самое тёплое, что у меня есть в этом году. Мне не нужно это никуда нести. Мне нужно было только сказать.</p>
-    <p class="drop">Я не прошу тебя ничего решать. Я просто не хочу, чтобы ты уходила из моей жизни совсем.</p>
+    <p>Между нами всё сложно — я знаю. Не по-праздничному, не по-книжному. Есть несказанное, есть неловкое, есть то, что мы оба обходим стороной.</p>
+    <p>Но есть одна штука, против которой не попрёшь ни у меня, ни у тебя: когда ты рядом — даже мельком, даже в обычный день, даже когда ты говоришь, что всё нормально, — я вижу человека, от которого внутри становится тихо. Не пусто. Тихо. Как бывает тихо только в комнате, где тебя по-настоящему ждут.</p>
+    <p>Когда ты смеёшься — пусть даже это короткое «ахаха» в переписке — всё громкое в мире на секунду выключается. Когда ты отвечаешь чуть суше, чем обычно, и явно не хочешь, чтобы тебя разгадали, — я не разгадываю. Просто остаюсь рядом. Мне не жалко.</p>
+    <p>Это не «давай будем вместе» и не обещание. Это даже не про то, что будет завтра. Это про то, что прямо сейчас ты — самое тёплое, что у меня есть в этом году.</p>
   </section>
 
   <div class="music" id="music"></div>
+
+  <!-- ТАЙМЕР: мы познакомились 27 августа 2026 -->
+  <section class="block timer-block">
+    <div class="kicker" style="justify-content:center">с тех пор</div>
+    <p class="timer-lead">мы познакомились 27 августа —<br>и с тех пор прошло</p>
+    <div class="timer-nums">
+      <div class="tnum"><b id="tDays">0</b><span id="tDaysWord">дней</span></div>
+      <div class="tnum"><b id="tHours">0</b><span id="tHoursWord">часов</span></div>
+      <div class="tnum"><b id="tMins">0</b><span id="tMinsWord">минут</span></div>
+      <div class="tnum"><b id="tSecs">0</b><span id="tSecsWord">секунд</span></div>
+    </div>
+    <p class="timer-foot">и каждая секунда с тех пор — про тебя</p>
+  </section>
 
   <footer>
     маленьких вещей, которые пахнут тобой, в этом году было больше, чем ты думаешь.
@@ -872,6 +895,45 @@
   document.addEventListener("keydown", function(e){
     if (e.key === "Escape" && overlay.classList.contains("open")) close();
   });
+})();
+</script>
+
+<!-- Таймер «с тех пор»: отдельный скрипт в самом конце — живёт сам по себе -->
+<script>
+(function(){
+  var start = new Date(2026, 7, 27, 0, 0, 0); // 27 августа 2026
+  var elDays = document.getElementById('tDays'), elHours = document.getElementById('tHours');
+  var elMins = document.getElementById('tMins'), elSecs = document.getElementById('tSecs');
+  var wDays = document.getElementById('tDaysWord'), wHours = document.getElementById('tHoursWord');
+  var wMins = document.getElementById('tMinsWord'), wSecs = document.getElementById('tSecsWord');
+  if (!elDays) return;
+
+  function plural(n, forms) { // 1 день, 2 дня, 5 дней
+    var n10 = n % 10, n100 = n % 100;
+    if (n10 === 1 && n100 !== 11) return forms[0];
+    if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return forms[1];
+    return forms[2];
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  function tick() {
+    var diff = Math.max(0, Date.now() - start.getTime());
+    var s = Math.floor(diff / 1000);
+    var days = Math.floor(s / 86400);
+    var hours = Math.floor((s % 86400) / 3600);
+    var mins = Math.floor((s % 3600) / 60);
+    var secs = s % 60;
+    elDays.textContent = days;
+    elHours.textContent = pad(hours);
+    elMins.textContent = pad(mins);
+    elSecs.textContent = pad(secs);
+    wDays.textContent = plural(days, ['день', 'дня', 'дней']);
+    wHours.textContent = plural(hours, ['час', 'часа', 'часов']);
+    wMins.textContent = plural(mins, ['минута', 'минуты', 'минут']);
+    wSecs.textContent = plural(secs, ['секунда', 'секунды', 'секунд']);
+  }
+  tick();
+  setInterval(tick, 1000);
 })();
 </script>
 </body>
