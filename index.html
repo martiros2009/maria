@@ -362,25 +362,61 @@
     var W = window.innerWidth, H = window.innerHeight;
     var cx = W / 2, cy = H / 2;
     var radius = Math.min(W, H) * 0.36;
-    // раскладка по спирали галактики
+    var nodes = [];
+    // раскладка по спирали галактики (две рукава)
     for (var i = 0; i < COMPLIMENTS.length; i++){
       var t = i / COMPLIMENTS.length;
-      var angle = t * Math.PI * 3.2 + (i % 2) * Math.PI; // две спиральные рукава
-      var r = radius * (0.35 + t * 0.85);
+      var angle = t * Math.PI * 3.2 + (i % 2) * Math.PI;
+      var r = radius * (0.5 + t * 0.75);
       var x = cx + Math.cos(angle) * r * 1.35;
       var y = cy + Math.sin(angle) * r;
       var w = document.createElement("div");
       w.className = "gw";
       w.textContent = COMPLIMENTS[i];
-      w.style.left = Math.max(60, Math.min(W - 60, x)) + "px";
-      w.style.top = Math.max(40, Math.min(H - 40, y)) + "px";
       w.style.setProperty("--rot", ((Math.random() * 16) - 8).toFixed(1) + "deg");
       var fs = 14 + Math.round(Math.random() * 8);
       w.style.fontSize = fs + "px";
       w.style.color = i % 3 === 0 ? "#f0d3a1" : (i % 3 === 1 ? "#e8b7c8" : "#f3e9d8");
       w.style.animationDelay = (i * 0.28).toFixed(2) + "s"; // одно за другим, резко
       wordsHost.appendChild(w);
+      nodes.push({ el: w, x: x, y: y });
     }
+    // вписываем в экран по реальной ширине слова
+    function clampAll(){
+      nodes.forEach(function(n){
+        var hw = n.el.offsetWidth / 2 + 10;
+        var hh = n.el.offsetHeight / 2 + 8;
+        n.x = Math.max(hw, Math.min(W - hw, n.x));
+        n.y = Math.max(hh, Math.min(H - hh, n.y));
+      });
+    }
+    clampAll();
+    // расталкиваем наложения (по вертикали), затем снова вписываем
+    for (var pass = 0; pass < 8; pass++){
+      var moved = false;
+      for (var a = 0; a < nodes.length; a++){
+        for (var b = a + 1; b < nodes.length; b++){
+          var na = nodes[a], nb = nodes[b];
+          var dx = Math.abs(na.x - nb.x);
+          var dy = Math.abs(na.y - nb.y);
+          var needX = (na.el.offsetWidth + nb.el.offsetWidth) / 2 + 8;
+          var needY = (na.el.offsetHeight + nb.el.offsetHeight) / 2 + 6;
+          if (dx < needX && dy < needY){
+            var push = (needY - dy) / 2 + 1;
+            var dir = na.y <= nb.y ? -1 : 1;
+            na.y += dir * push;
+            nb.y -= dir * push;
+            moved = true;
+          }
+        }
+      }
+      clampAll();
+      if (!moved) break;
+    }
+    nodes.forEach(function(n){
+      n.el.style.left = Math.round(n.x) + "px";
+      n.el.style.top = Math.round(n.y) + "px";
+    });
   }
 
   function clearTimers(){
@@ -390,10 +426,10 @@
 
   function open(){
     clearTimers();
+    overlay.classList.add("open"); // сначала показываем — иначе размеры слов = 0
     makeStars();
     placeWords();
     document.body.style.overflow = "hidden";
-    overlay.classList.add("open");
     overlay.classList.remove("on", "words-on", "flashing");
     // форсируем reflow, чтобы анимация приближения стартовала заново
     void overlay.offsetWidth;
