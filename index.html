@@ -56,7 +56,7 @@
   /* ВУАЛЬ: тоньше и сдвинута вниз, чтобы фотки были виднее */
   .veil{position:fixed;inset:0;z-index:3;pointer-events:none;
     background:linear-gradient(180deg,
-      rgba(9,5,13,.35) 0%, rgba(13,9,17,.50) 50%, rgba(14,10,20,.92) 100%)}
+      rgba(9,5,13,.22) 0%, rgba(13,9,17,.38) 50%, rgba(14,10,20,.84) 100%)}
   /* Гирлянда сверху */
   .lights{position:fixed;top:0;left:0;right:0;height:34px;z-index:60;pointer-events:none;
     background:repeating-linear-gradient(90deg,rgba(216,164,95,.55) 0 2px,transparent 2px 46px);
@@ -66,9 +66,10 @@
   @keyframes swing{0%,100%{transform:translateY(0) rotate(.1deg)}50%{transform:translateY(-3px) rotate(-.1deg)}}
   /* Содержимое */
   .wrap{position:relative;z-index:10;max-width:430px;margin:0 auto;padding:20px 14px 120px}
-  .cover{background:rgba(13,9,17,.92);border-radius:24px;min-height:84vh;
+  .cover{background:rgba(13,9,17,.78);border-radius:24px;min-height:66vh;width:92%;
     display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;
-    padding:32px 18px;border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.5);margin:0 auto}
+    padding:30px 16px;border:1px solid var(--line);box-shadow:0 18px 50px rgba(0,0,0,.5);margin:0 auto;
+    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
   h1{font-family:Georgia,"Times New Roman",serif;font-size:clamp(30px,8vw,50px);
     line-height:1.15;font-weight:400;letter-spacing:.01em;animation:fadeUp .9s .15s ease both;max-width:380px}
   h1 em{font-style:italic;color:var(--gold)}
@@ -77,12 +78,12 @@
     color:var(--gold-dim);font-size:11px;opacity:.75;letter-spacing:.04em;text-align:right;animation:fadeUp 1.1s .5s ease both}
   @keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
   section.block{background:var(--paper);border:1px solid var(--line);
-    border-radius:22px;padding:30px 22px;margin:14px auto;box-shadow:0 14px 44px rgba(0,0,0,.45);
+    border-radius:22px;padding:26px 16px;margin:14px auto;width:90%;box-shadow:0 14px 44px rgba(0,0,0,.45);
     position:relative;overflow:hidden;backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px)}
   section.block::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;
     background:linear-gradient(90deg,var(--gold),var(--rose));opacity:.6}
-  h2{font-family:Georgia,serif;font-size:clamp(19px,5vw,26px);font-weight:400;line-height:1.34;margin-bottom:16px}
-  p{color:#e8dcc6;font-size:16px;max-width:360px}
+  h2{font-family:Georgia,serif;font-size:clamp(17px,4.6vw,24px);font-weight:400;line-height:1.34;margin-bottom:14px}
+  p{color:#e8dcc6;font-size:15px;max-width:340px}
   .drop{font-family:Georgia,serif;font-style:italic;color:var(--rose);
     border-left:2px solid var(--gold-dim);padding-left:16px;margin:16px 0 4px}
   .words p{opacity:0;transform:translateY(12px);animation:fadeUp .8s ease forwards}
@@ -207,12 +208,13 @@
     [158,205],[170,220],[142,185],[180,230],[154,200],[166,215],[148,192],[176,225],
     [150,198],[162,210],[140,182],[184,238],[158,206],[172,222]
   ];
+  var vs = Math.max(0.5, Math.min(1, window.innerWidth / 1000));
   for (var i = 1; i <= 26; i++){
     var t = document.createElement("div");
     t.className = "tile";
     var s = sizes[i-1];
-    t.style.width = s[0] + "px";
-    t.style.height = s[1] + "px";
+    t.style.width = Math.round(s[0] * vs) + "px";
+    t.style.height = Math.round(s[1] * vs) + "px";
     var x = Math.random()*100, y = Math.random()*100 - 6;
     var rot = (Math.random()*48 - 24).toFixed(2); // угол до ±24°
     var scale = (Math.random()*0.6 + 0.85).toFixed(3); // крупнее
