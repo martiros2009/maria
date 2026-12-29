@@ -120,9 +120,21 @@
   #galaScene{position:absolute;inset:0;transform:scale(.18);opacity:0;
     transition:transform 2s cubic-bezier(.2,.6,.3,1),opacity .8s ease}
   #galaOverlay.on #galaScene{transform:scale(1);opacity:1}
-  .neb{position:absolute;border-radius:50%;filter:blur(45px);mix-blend-mode:screen;pointer-events:none}
+  .neb{position:absolute;border-radius:50%;filter:blur(45px);mix-blend-mode:screen;pointer-events:none;
+    transition:opacity 2.6s ease}
+  /* когда появляется настоящий Млечный Путь — фоновые туманности гаснут */
+  #galaOverlay.galaxy-on .neb{opacity:.3}
+  #galaStars{opacity:1;transition:opacity 2.6s ease}
+  #galaOverlay.galaxy-on #galaStars{opacity:.45}
   #galaStars{position:absolute;inset:0;animation:spin 220s linear infinite;pointer-events:none}
   @keyframes spin{to{transform:rotate(360deg)}}
+  /* реалистичный Млечный Путь (canvas) */
+  #galaGalaxy{position:absolute;inset:0;opacity:0;transform:scale(1.7);
+    transition:opacity 2.4s ease,transform 2.8s cubic-bezier(.25,.6,.3,1);pointer-events:none}
+  #galaGalaxy.show{opacity:1;transform:scale(1)}
+  #galaGalaxy canvas{position:absolute;inset:0;animation:gspin 320s linear infinite}
+  @keyframes gspin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+  #galaWords.spin{animation:gspin 320s linear infinite}
   .st{position:absolute;background:#fff;border-radius:50%;animation:tw 3s ease-in-out infinite}
   @keyframes tw{0%,100%{opacity:.2}50%{opacity:1}}
   #galaWords{position:absolute;inset:0;pointer-events:none}
@@ -207,6 +219,7 @@
     <div class="neb" style="right:-18%;top:10%;width:65%;height:70%;background:radial-gradient(circle,rgba(40,70,170,.5),transparent 65%)"></div>
     <div class="neb" style="left:10%;bottom:-25%;width:70%;height:70%;background:radial-gradient(circle,rgba(170,60,120,.45),transparent 65%)"></div>
     <div class="neb" style="left:35%;top:30%;width:45%;height:45%;background:radial-gradient(circle,rgba(216,164,95,.35),transparent 60%)"></div>
+    <div id="galaGalaxy"><canvas id="galaCanvas"></canvas></div>
     <div id="galaStars"></div>
     <div id="galaWords"></div>
   </div>
@@ -314,7 +327,8 @@
   };
 })();
 
-// ГАЛАКТИКА: приближение → взрыв комплиментов → сборка в Млечный Путь
+// ГАЛАКТИКА: приближение → крупные комплименты (чтобы успела прочитать) →
+// они отдаляются и на их месте проступает реалистичный Млечный Путь (canvas)
 (function(){
   var overlay = document.getElementById("galaOverlay");
   var btn = document.getElementById("galaBtn");
@@ -322,6 +336,8 @@
   var starsHost = document.getElementById("galaStars");
   var wordsHost = document.getElementById("galaWords");
   var caption = document.getElementById("galaCaption");
+  var galaxyBox = document.getElementById("galaGalaxy");
+  var canvas = document.getElementById("galaCanvas");
   var timers = [];
   var nodes = [];
 
@@ -376,22 +392,132 @@
     }
   }
 
+  // реалистичный Млечный Путь на canvas: светящееся ядро, два спиральных рукава
+  // из тысяч звёзд и тёмные пылевые полосы — как на настоящем снимке
+  function drawMilkyWay(){
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var W = window.innerWidth, H = window.innerHeight;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    canvas.style.width = W + "px";
+    canvas.style.height = H + "px";
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+
+    var R = Math.max(W, H) * 0.62;
+    var TAU = Math.PI * 2;
+    function gauss(){ return Math.random() + Math.random() + Math.random() - 1.5; }
+
+    // наклон диска — вид «сбоку», как у реального снимка
+    ctx.save();
+    ctx.translate(W / 2, H / 2);
+    ctx.rotate(-0.30);
+    ctx.scale(1, 0.50);
+
+    function coreGlow(alpha){
+      var g = ctx.createRadialGradient(0, 0, 0, 0, 0, R * 0.34);
+      g.addColorStop(0, "rgba(255,251,240," + alpha + ")");
+      g.addColorStop(.2, "rgba(255,238,205," + (alpha * .8) + ")");
+      g.addColorStop(.45, "rgba(255,214,160," + (alpha * .35) + ")");
+      g.addColorStop(1, "rgba(255,190,130,0)");
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(0, 0, R * 0.34, 0, TAU); ctx.fill();
+    }
+    coreGlow(.95);
+
+    // болюс — плотное золотое звёздное скопление в центре
+    for (var i = 0; i < 3000; i++){
+      var a = Math.random() * TAU;
+      var rr = Math.pow(Math.random(), 1.6) * R * 0.22;
+      ctx.globalAlpha = .25 + Math.random() * .65;
+      ctx.fillStyle = Math.random() < .75 ? "#ffeccb" : "#fff8ea";
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, .35 + Math.random() * 1.1, 0, TAU);
+      ctx.fill();
+    }
+
+    // два спиральных рукава — тысячи звёзд с разбросом по цвету и размеру
+    var palette = ["#ffffff", "#e8f0ff", "#ffe9c9", "#ffd9a0", "#cfe0ff", "#fff4e2", "#ffd0b0"];
+    for (var arm = 0; arm < 2; arm++){
+      var base = arm * Math.PI;
+      for (var j = 0; j < 4500; j++){
+        var t = Math.pow(Math.random(), .85);
+        var ang = base + t * Math.PI * 4.2 + gauss() * (.34 - .16 * t);
+        var r = R * (.10 + .92 * Math.pow(t, .9)) * (.9 + Math.random() * .2);
+        ctx.globalAlpha = .2 + Math.random() * .75;
+        ctx.fillStyle = palette[(Math.random() * palette.length) | 0];
+        var s = .35 + Math.random() * (Math.random() < .06 ? 2.4 : 1.1);
+        ctx.beginPath();
+        ctx.arc(Math.cos(ang) * r, Math.sin(ang) * r, s, 0, TAU);
+        ctx.fill();
+      }
+    }
+
+    // редкие яркие звёзды с ореолом
+    for (var b = 0; b < 70; b++){
+      var tb = Math.pow(Math.random(), .8);
+      var ab = (b % 2) * Math.PI + tb * Math.PI * 4.2;
+      var rb = R * (.12 + .9 * Math.pow(tb, .9));
+      var bx = Math.cos(ab) * rb, by = Math.sin(ab) * rb;
+      var rad = 3 + Math.random() * 5;
+      var gg = ctx.createRadialGradient(bx, by, 0, bx, by, rad);
+      gg.addColorStop(0, "rgba(255,255,255,.95)");
+      gg.addColorStop(.35, "rgba(220,232,255,.5)");
+      gg.addColorStop(1, "rgba(200,220,255,0)");
+      ctx.globalAlpha = .8;
+      ctx.fillStyle = gg;
+      ctx.beginPath(); ctx.arc(bx, by, rad, 0, TAU); ctx.fill();
+    }
+
+    // тёмные пылевые полосы вдоль рукавов — главный «признак» реального снимка
+    for (var d = 0; d < 2; d++){
+      var based = d * Math.PI;
+      for (var k = 0; k < 750; k++){
+        var td = Math.pow(Math.random(), .9);
+        var angd = based + td * Math.PI * 4.2 + .30 + gauss() * .09;
+        var rd = R * (.10 + .92 * Math.pow(td, .9)) * (.94 + Math.random() * .12);
+        ctx.globalAlpha = .10 + Math.random() * .30;
+        ctx.fillStyle = "#150c06";
+        var sd = R * (.010 + Math.random() * .028);
+        ctx.beginPath();
+        ctx.arc(Math.cos(angd) * rd, Math.sin(angd) * rd, sd, 0, TAU);
+        ctx.fill();
+      }
+    }
+
+    // редкие звёзды между рукавами, чтобы диск не выглядел пустым
+    for (var h = 0; h < 1400; h++){
+      var ah = Math.random() * TAU;
+      var rh = R * (.3 + Math.random() * .85);
+      ctx.globalAlpha = .08 + Math.random() * .35;
+      ctx.fillStyle = Math.random() < .5 ? "#dfe9ff" : "#fff2dd";
+      ctx.beginPath();
+      ctx.arc(Math.cos(ah) * rh, Math.sin(ah) * rh, .3 + Math.random() * .9, 0, TAU);
+      ctx.fill();
+    }
+
+    ctx.globalAlpha = 1;
+    coreGlow(.4); // ядро поверх звёзд — чтобы светилось
+    ctx.restore();
+  }
+
   // все слова лежат в финальных точках спирали; состояния — через transform
-  function buildGalaxy(){
+  function buildNodes(){
     wordsHost.innerHTML = "";
     nodes = [];
     var W = window.innerWidth, H = window.innerHeight;
     var cx = W / 2, cy = H / 2;
     var maxR = Math.min(W, H) * 0.46;
-    var N = W < 600 ? 90 : 130; // очень много комплиментов
+    var N = 18; // две волны по 9 — крупно, чтобы успела прочитать
     for (var i = 0; i < N; i++){
       var t = i / N;
       var arm = i % 2; // два рукава спирали
-      var ang = arm * Math.PI + t * Math.PI * 4 + (Math.random() - 0.5) * 0.5;
-      var r = maxR * (0.12 + 0.88 * Math.pow(t, 0.75)) * (0.9 + Math.random() * 0.2);
-      var x = cx + Math.cos(ang) * r * 1.45;
-      var y = cy + Math.sin(ang) * r * 0.6;
-      var fs = 12 + Math.round(Math.random() * 7);
+      var angle = arm * Math.PI + t * Math.PI * 3.4 + (Math.random() - 0.5) * 0.5;
+      var r = maxR * (0.14 + 0.86 * Math.pow(t, 0.75)) * (0.9 + Math.random() * 0.2);
+      var x = cx + Math.cos(angle) * r * 1.45;
+      var y = cy + Math.sin(angle) * r * 0.6;
+      var fs = 10 + Math.round(Math.random() * 3); // мелкие — «звёзды» галактики
 
       var el = document.createElement("div");
       el.className = "gw";
@@ -400,57 +526,87 @@
       el.style.top = Math.round(y) + "px";
       el.style.fontSize = fs + "px";
       el.style.color = i % 3 === 0 ? "#f0d3a1" : (i % 3 === 1 ? "#e8b7c8" : "#f3e9d8");
-      // старт: свёрнуты в центре экрана
-      el.style.transform = "translate(" + Math.round(cx - x) + "px," + Math.round(cy - y) + "px) scale(.15)";
       wordsHost.appendChild(el);
-      nodes.push({ el: el, x: x, y: y, cx: cx, cy: cy, fs: fs, t: t });
+      nodes.push({ el: el, x: x, y: y, fs: fs, wave: i < 9 ? 0 : 1, dx: 0, dy: 0, rfs: fs });
     }
     // вписываем в экран по реальной ширине
     nodes.forEach(function(n){
       var hw = n.el.offsetWidth / 2 + 8;
       var hh = n.el.offsetHeight / 2 + 6;
-      var nx = Math.max(hw, Math.min(W - hw, n.x));
-      var ny = Math.max(hh, Math.min(H - hh, n.y));
-      if (nx !== n.x || ny !== n.y){
-        n.x = nx; n.y = ny;
-        n.el.style.left = Math.round(nx) + "px";
-        n.el.style.top = Math.round(ny) + "px";
-        n.el.style.transform = "translate(" + Math.round(n.cx - nx) + "px," + Math.round(n.cy - ny) + "px) scale(.15)";
-      }
+      n.x = Math.max(hw, Math.min(W - hw, n.x));
+      n.y = Math.max(hh, Math.min(H - hh, n.y));
+      n.el.style.left = Math.round(n.x) + "px";
+      n.el.style.top = Math.round(n.y) + "px";
     });
   }
 
-  // фаза 1: резкий взрыв — комплименты разлетаются по всему экрану
-  function burst(){
-    nodes.forEach(function(n){
-      var delay = (Math.random() * 0.45).toFixed(2);
+  // раскладка волны по сетке — крупно и без наложений, чтобы можно было прочитать
+  function layoutWave(wave){
+    var W = window.innerWidth, H = window.innerHeight;
+    var list = nodes.filter(function(n){ return n.wave === wave; });
+    var cols = W < 700 ? 1 : 3;
+    var rows = Math.ceil(list.length / cols);
+    var left = W * 0.05, right = W * 0.95;
+    var top = H * 0.10, bottom = H * 0.88;
+    var cellW = (right - left) / cols;
+    var cellH = (bottom - top) / rows;
+    list.forEach(function(n, k){
+      var col = k % cols, row = Math.floor(k / cols);
+      var tcx = left + cellW * (col + 0.5) + (Math.random() - 0.5) * cellW * 0.1;
+      var tcy = top + cellH * (row + 0.5) + (Math.random() - 0.5) * cellH * 0.12;
+      var fs = (W < 700 ? 19 : 26) + Math.round(Math.random() * 3 - 1);
+      n.el.style.fontSize = fs + "px";
+      // если фраза не влезает в ячейку — уменьшаем размер
+      var w = n.el.offsetWidth;
+      if (w > cellW - 24){
+        fs = Math.max(13, Math.floor(fs * (cellW - 24) / w));
+        n.el.style.fontSize = fs + "px";
+        w = n.el.offsetWidth;
+      }
+      var h = n.el.offsetHeight;
+      n.dx = Math.round(tcx - n.x - w / 2);
+      n.dy = Math.round(tcy - n.y - h / 2);
+      n.rfs = fs;
+      n.el.style.fontSize = n.fs + "px"; // возвращаем мелкий размер
+    });
+  }
+
+  // волна комплиментов вылетает крупно — её читают
+  function showWave(wave){
+    nodes.filter(function(n){ return n.wave === wave; }).forEach(function(n, k){
+      var delay = (k * 0.07).toFixed(2);
       n.el.style.transition =
-        "transform 1s cubic-bezier(.15,.85,.3,1) " + delay + "s," +
-        " opacity .35s ease " + delay + "s," +
-        " font-size 1s ease " + delay + "s";
-      // случайная точка экрана
-      var W = window.innerWidth, H = window.innerHeight;
-      var bx = 70 + Math.random() * (W - 140);
-      var by = 50 + Math.random() * (H - 100);
-      n.bx = bx; n.by = by;
-      void n.el.offsetWidth; // форсируем reflow до смены transform
-      n.el.style.transform = "translate(" + Math.round(bx - n.x) + "px," + Math.round(by - n.y) + "px) scale(1.15)";
-      n.el.style.fontSize = (n.fs + 8) + "px";
+        "transform .6s cubic-bezier(.2,1.2,.3,1) " + delay + "s," +
+        " font-size .6s ease " + delay + "s," +
+        " opacity .35s ease " + delay + "s";
+      void n.el.offsetWidth;
+      n.el.style.transform = "translate(" + n.dx + "px," + n.dy + "px)";
+      n.el.style.fontSize = n.rfs + "px";
       n.el.style.opacity = "1";
     });
   }
 
-  // фаза 2: комплименты собираются в спираль Млечного Пути
-  function assemble(){
-    nodes.forEach(function(n){
-      var delay = (n.t * 1.1).toFixed(2); // сборка по порядку спирали — от центра к краям
+  // комплименты отдаляются: уменьшаются и возвращаются в точки спирали,
+  // становясь «звёздами» будущей галактики
+  function hideWave(wave, opacity){
+    nodes.filter(function(n){ return n.wave === wave; }).forEach(function(n, k){
+      var delay = (k * 0.05).toFixed(2);
       n.el.style.transition =
-        "transform 1.7s cubic-bezier(.4,0,.2,1) " + delay + "s," +
-        " font-size 1.7s ease " + delay + "s";
+        "transform 1.4s cubic-bezier(.4,0,.2,1) " + delay + "s," +
+        " font-size 1.4s ease " + delay + "s," +
+        " opacity .8s ease " + delay + "s";
       void n.el.offsetWidth;
-      n.el.style.transform = "translate(0,0) scale(1)";
+      n.el.style.transform = "translate(0,0)";
       n.el.style.fontSize = n.fs + "px";
+      n.el.style.opacity = opacity;
     });
+  }
+
+  // слова отдалились — на их месте проступает настоящий Млечный Путь
+  function revealGalaxy(){
+    overlay.classList.add("galaxy-on");
+    galaxyBox.classList.add("show");
+    nodes.forEach(function(n){ n.el.style.opacity = ".9"; });
   }
 
   function clearTimers(){
@@ -461,31 +617,42 @@
   function open(){
     clearTimers();
     overlay.classList.add("open");
-    overlay.classList.remove("on");
+    overlay.classList.remove("on", "galaxy-on");
+    galaxyBox.classList.remove("show");
     caption.classList.remove("show");
     document.body.style.overflow = "hidden";
     makeStars();
-    buildGalaxy();
+    drawMilkyWay();      // рисуем Млечный Путь заранее — во время приближения
+    buildNodes();
+    layoutWave(0);
+    layoutWave(1);
     void overlay.offsetWidth;
     requestAnimationFrame(function(){
       overlay.classList.add("on"); // приближение к галактике (~2с)
     });
+    // волна 1: крупные комплименты — время на чтение
     timers.push(setTimeout(function(){
-      // вспышка + взрыв комплиментов
       overlay.classList.add("flashing");
-      burst();
+      showWave(0);
       timers.push(setTimeout(function(){ overlay.classList.remove("flashing"); }, 140));
     }, 2100));
-    timers.push(setTimeout(assemble, 4600));     // сборка в Млечный Путь
-    timers.push(setTimeout(function(){           // подпись
-      caption.classList.add("show");
-    }, 7400));
+    timers.push(setTimeout(function(){ hideWave(0, ".5"); }, 7200));  // отдалились
+    timers.push(setTimeout(function(){ showWave(1); }, 7500));         // волна 2
+    timers.push(setTimeout(function(){ hideWave(1, ".9"); }, 12500)); // отдалились
+    // комплименты отдалились — проступает настоящий Млечный Путь
+    timers.push(setTimeout(function(){
+      overlay.classList.add("flashing");
+      revealGalaxy();
+      timers.push(setTimeout(function(){ overlay.classList.remove("flashing"); }, 140));
+    }, 12600));
+    timers.push(setTimeout(function(){ caption.classList.add("show"); }, 15600));
   }
 
   function close(){
     clearTimers();
     document.body.style.overflow = "";
-    overlay.classList.remove("on");
+    overlay.classList.remove("on", "galaxy-on");
+    galaxyBox.classList.remove("show");
     caption.classList.remove("show");
     setTimeout(function(){ overlay.classList.remove("open"); }, 450);
   }
