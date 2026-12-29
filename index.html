@@ -193,6 +193,11 @@
     <div class="stamp">собрано руками<br>для неё одной</div>
   </section>
 
+  <!-- КНОПКА ДЛЯ ПРИНЦЕССЫ -->
+  <div class="galaxy-cta">
+    <button id="galaBtn">нажимать только принцессам ✨</button>
+  </div>
+
   <!-- ГЛАВНОЕ -->
   <section class="block words">
     <div class="kicker">главное</div>
@@ -203,11 +208,6 @@
     <p>Это не «давай будем вместе» и не обещание. Это даже не про то, что будет завтра. Это про то, что прямо сейчас, вот этими глазами, ты — самое тёплое, что у меня есть в этом году. Мне не нужно это никуда нести. Мне нужно было только сказать.</p>
     <p class="drop">Я не прошу тебя ничего решать. Я просто не хочу, чтобы ты уходила из моей жизни совсем.</p>
   </section>
-
-  <!-- КНОПКА ДЛЯ ПРИНЦЕССЫ -->
-  <div class="galaxy-cta">
-    <button id="galaBtn">нажимать только принцессам ✨</button>
-  </div>
 
   <div class="music" id="music"></div>
 
@@ -832,29 +832,29 @@
     });
     // рисуем Млечный Путь, пока камера приближается — не блокируем клик
     timers.push(setTimeout(drawMilkyWay, 80));
-    // волна 1: крупные комплименты — время на чтение
+    // волна 1: крупные комплименты — 3 секунды на чтение, без долгого ожидания
     timers.push(setTimeout(function(){
       overlay.classList.add("flashing");
       showWave(0);
       timers.push(setTimeout(function(){ overlay.classList.remove("flashing"); }, 140));
-    }, 2100));
-    timers.push(setTimeout(function(){ hideWave(0, "0"); }, 7200));   // уходят, чтобы не мешали читать
-    timers.push(setTimeout(function(){ showWave(1); }, 7500));         // волна 2
-    timers.push(setTimeout(function(){ hideWave(1, ".9"); }, 12500)); // отдалились
+    }, 1700));
+    timers.push(setTimeout(function(){ hideWave(0, "0"); }, 4700));   // уходят, чтобы не мешали читать
+    timers.push(setTimeout(function(){ showWave(1); }, 5000));         // волна 2 — ещё 3 секунды
+    timers.push(setTimeout(function(){ hideWave(1, ".9"); }, 8000));  // отдалились
     // волна 3: резкая вспышка — и лавина из тысяч слов налетает со всех сторон
     timers.push(setTimeout(function(){
       overlay.classList.add("flashing");
       buildWave3();
       flyInWave3();
       timers.push(setTimeout(function(){ overlay.classList.remove("flashing"); }, 140));
-    }, 12900));
+    }, 8400));
     // слова собрались в галактику — проступает настоящий Млечный Путь
     timers.push(setTimeout(function(){
       overlay.classList.add("flashing");
       revealGalaxy();
       timers.push(setTimeout(function(){ overlay.classList.remove("flashing"); }, 140));
-    }, 17800));
-    timers.push(setTimeout(function(){ caption.classList.add("show"); }, 19800));
+    }, 12700));
+    timers.push(setTimeout(function(){ caption.classList.add("show"); }, 14200));
   }
 
   function close(){
