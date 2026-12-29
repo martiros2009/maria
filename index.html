@@ -172,6 +172,23 @@
     border:1px solid var(--line);color:var(--muted);border-radius:20px;padding:9px 18px;
     font-size:13px;cursor:pointer;font-family:inherit;transition:.2s}
   #galaClose:hover{color:var(--gold);border-color:var(--gold-dim)}
+  /* Карточки хобби — фото во всю ширину экрана, текст под ним */
+  .hobbies{width:100vw;margin-left:calc(50% - 50vw);margin-top:28px}
+  .hobbies-head{max-width:430px;margin:0 auto;padding:0 22px;text-align:center}
+  .hobbies-head p{color:var(--muted);font-size:15px;margin-top:10px}
+  .hobby-card{margin-top:34px;opacity:0;transform:translateY(26px);
+    transition:opacity .9s ease,transform .9s ease}
+  .hobby-card.show{opacity:1;transform:none}
+  .hobby-photo{width:100%;height:min(64vh,540px);overflow:hidden;
+    box-shadow:0 18px 50px rgba(0,0,0,.5)}
+  .hobby-photo img{width:100%;height:100%;object-fit:cover;display:block}
+  .hobby-text{max-width:430px;margin:0 auto;padding:18px 22px 2px;text-align:center}
+  .hobby-text h3{font-family:Georgia,"Times New Roman",serif;font-weight:400;
+    font-size:23px;color:var(--gold);margin-bottom:8px}
+  .hobby-text p{font-family:Georgia,serif;font-style:italic;font-size:16px;
+    color:#e8dcc6;max-width:360px;margin:0 auto}
+  @media (prefers-reduced-motion:reduce){
+    .hobby-card{opacity:1;transform:none;transition:none}}
   /* Таймер «с тех пор» — самый низ страницы */
   .timer-block{text-align:center}
   .timer-lead{margin:0 auto;color:#e8dcc6;font-size:16px}
@@ -188,7 +205,7 @@
   footer .sig{font-family:Georgia,serif;font-style:italic;color:var(--gold-dim);font-size:14px;margin-top:8px}
 </style>
 <!-- Если браузер вообще не запускает JavaScript — подарок всё равно открывается (без замка и украшений) -->
-<noscript><style>#lockScreen{display:none!important}#mainContent{display:block!important}</style></noscript>
+<noscript><style>#lockScreen{display:none!important}#mainContent{display:block!important}.hobby-card{opacity:1!important;transform:none!important}</style></noscript>
 </head>
 <body>
 <!-- Защитный экран -->
@@ -233,6 +250,46 @@
     <p>Но есть одна штука, против которой не попрёшь ни у меня, ни у тебя: когда ты рядом — даже мельком, даже в обычный день, даже когда ты говоришь, что всё нормально, — я вижу человека, от которого внутри становится тихо. Не пусто. Тихо. Как бывает тихо только в комнате, где тебя по-настоящему ждут.</p>
     <p>Когда ты смеёшься — пусть даже это короткое «ахаха» в переписке — всё громкое в мире на секунду выключается. Когда ты отвечаешь чуть суше, чем обычно, и явно не хочешь, чтобы тебя разгадали, — я не разгадываю. Просто остаюсь рядом. Мне не жалко.</p>
     <p>Это не «давай будем вместе» и не обещание. Это даже не про то, что будет завтра. Это про то, что прямо сейчас ты — самое тёплое, что у меня есть в этом году.</p>
+  </section>
+
+  <!-- ХОББИ: фото во всю ширину экрана, текст под каждым -->
+  <section class="hobbies" aria-label="Её увлечения">
+    <div class="hobbies-head">
+      <div class="kicker" style="justify-content:center">твои увлечения</div>
+      <h2>то, чем ты живёшь, —<br>и какой разной я тебя люблю</h2>
+    </div>
+
+    <article class="hobby-card">
+      <div class="hobby-photo"><img src="hobby1.jpg" alt="Мария в традиционном костюме, вид со спины" style="object-position:50% 30%"></div>
+      <div class="hobby-text">
+        <h3>танец</h3>
+        <p>В этом костюме ты — как будто из другого времени: красивая, гордая и такая своя. Когда ты танцуешь, даже воздух вокруг становится другим.</p>
+      </div>
+    </article>
+
+    <article class="hobby-card">
+      <div class="hobby-photo"><img src="hobby2.jpg" alt="Листы с решениями задач по физике" style="object-position:50% 45%"></div>
+      <div class="hobby-text">
+        <h3>физика</h3>
+        <p>Физика — это ты за столом, листы в формулах и глаза, которые не ищут лёгких путей. Ты не боишься сложных задач — ни в тетради, ни в жизни.</p>
+      </div>
+    </article>
+
+    <article class="hobby-card">
+      <div class="hobby-photo"><img src="hobby3.jpg" alt="Мария рядом с лошадью" style="object-position:50% 40%"></div>
+      <div class="hobby-text">
+        <h3>лошади</h3>
+        <p>Рядом с лошадьми ты становишься тише, а они — спокойнее. Ты умеешь говорить так, что тебя слышат даже те, у кого нет слов.</p>
+      </div>
+    </article>
+
+    <article class="hobby-card">
+      <div class="hobby-photo"><img src="hobby4.jpg" alt="Теннисная ракетка и мяч на корте" style="object-position:50% 55%"></div>
+      <div class="hobby-text">
+        <h3>теннис</h3>
+        <p>Теннис — это ты: быстрая, точная и совершенно не собираешься проигрывать. Когда ты подаёшь, я вижу человека, который не ждёт, пока жизнь сама подаст ему мяч.</p>
+      </div>
+    </article>
   </section>
 
   <!-- РОДИТЕЛЯМ -->
@@ -1040,6 +1097,24 @@
   }
   tick();
   setInterval(tick, 1000);
+})();
+</script>
+
+<!-- Карточки хобби: появление при скролле -->
+<script>
+(function(){
+  var cards = document.querySelectorAll('.hobby-card');
+  if (!cards.length) return;
+  if (!('IntersectionObserver' in window)) {
+    cards.forEach(function(c){ c.classList.add('show'); });
+    return;
+  }
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){
+      if (e.isIntersecting) { e.target.classList.add('show'); io.unobserve(e.target); }
+    });
+  }, { threshold: 0.15 });
+  cards.forEach(function(c){ io.observe(c); });
 })();
 </script>
 </body>
