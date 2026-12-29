@@ -393,21 +393,45 @@
   }
 
   // реалистичный Млечный Путь на canvas: светящееся ядро, два спиральных рукава
-  // из тысяч звёзд и тёмные пылевые полосы — как на настоящем снимке
+  // из тысяч звёзд и тёмные пылевые полосы — как на настоящем снимке.
+  // звёзды собираются в «корзины» по цвету и рисуются одним fill на корзину,
+  // иначе 15000 отдельных fill() убивают рендерер
   function drawMilkyWay(){
-    var dpr = Math.min(window.devicePixelRatio || 1, 2);
     var W = window.innerWidth, H = window.innerHeight;
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
+    var dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    var px = Math.min(1, 1600 / Math.max(1, W * dpr)); // не даём холсту раздуться
+    canvas.width = Math.max(1, Math.round(W * dpr * px));
+    canvas.height = Math.max(1, Math.round(H * dpr * px));
     canvas.style.width = W + "px";
     canvas.style.height = H + "px";
     var ctx = canvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.setTransform(dpr * px, 0, 0, dpr * px, 0, 0);
     ctx.clearRect(0, 0, W, H);
 
     var R = Math.max(W, H) * 0.62;
     var TAU = Math.PI * 2;
     function gauss(){ return Math.random() + Math.random() + Math.random() - 1.5; }
+
+    // корзина звёзд: цвет + уровень прозрачности → один путь → один fill
+    function Bin(){ this.bins = {}; }
+    Bin.prototype.add = function(x, y, r, color, alpha){
+      var q = Math.round(alpha * 4) / 4;
+      var key = color + "|" + q;
+      var b = this.bins[key];
+      if (!b) b = this.bins[key] = { color: color, alpha: q, path: new Path2D() };
+      b.path.moveTo(x + r, y);
+      b.path.arc(x, y, r, 0, TAU);
+    };
+    Bin.prototype.flush = function(){
+      var self = this;
+      Object.keys(this.bins).forEach(function(k){
+        var b = self.bins[k];
+        ctx.globalAlpha = b.alpha;
+        ctx.fillStyle = b.color;
+        ctx.fill(b.path);
+      });
+      ctx.globalAlpha = 1;
+    };
 
     // наклон диска — вид «сбоку», как у реального снимка
     ctx.save();
@@ -426,38 +450,61 @@
     }
     coreGlow(.95);
 
+    var bin = new Bin();
+
     // болюс — плотное золотое звёздное скопление в центре
-    for (var i = 0; i < 3000; i++){
+    for (var i = 0; i < 2600; i++){
       var a = Math.random() * TAU;
       var rr = Math.pow(Math.random(), 1.6) * R * 0.22;
-      ctx.globalAlpha = .25 + Math.random() * .65;
-      ctx.fillStyle = Math.random() < .75 ? "#ffeccb" : "#fff8ea";
-      ctx.beginPath();
-      ctx.arc(Math.cos(a) * rr, Math.sin(a) * rr, .35 + Math.random() * 1.1, 0, TAU);
-      ctx.fill();
+      bin.add(Math.cos(a) * rr, Math.sin(a) * rr,
+        .35 + Math.random() * 1.1,
+        Math.random() < .75 ? "#ffeccb" : "#fff8ea",
+        .25 + Math.random() * .65);
     }
 
     // два спиральных рукава — тысячи звёзд с разбросом по цвету и размеру
     var palette = ["#ffffff", "#e8f0ff", "#ffe9c9", "#ffd9a0", "#cfe0ff", "#fff4e2", "#ffd0b0"];
     for (var arm = 0; arm < 2; arm++){
       var base = arm * Math.PI;
-      for (var j = 0; j < 4500; j++){
+      for (var j = 0; j < 4000; j++){
         var t = Math.pow(Math.random(), .85);
         var ang = base + t * Math.PI * 4.2 + gauss() * (.34 - .16 * t);
         var r = R * (.10 + .92 * Math.pow(t, .9)) * (.9 + Math.random() * .2);
-        ctx.globalAlpha = .2 + Math.random() * .75;
-        ctx.fillStyle = palette[(Math.random() * palette.length) | 0];
-        var s = .35 + Math.random() * (Math.random() < .06 ? 2.4 : 1.1);
-        ctx.beginPath();
-        ctx.arc(Math.cos(ang) * r, Math.sin(ang) * r, s, 0, TAU);
-        ctx.fill();
+        bin.add(Math.cos(ang) * r, Math.sin(ang) * r,
+          .35 + Math.random() * (Math.random() < .06 ? 2.4 : 1.1),
+          palette[(Math.random() * palette.length) | 0],
+          .2 + Math.random() * .75);
       }
     }
 
-    // редкие яркие звёзды с ореолом
-    for (var b = 0; b < 70; b++){
+    // редкие звёзды между рукавами, чтобы диск не выглядел пустым
+    for (var h = 0; h < 1200; h++){
+      var ah = Math.random() * TAU;
+      var rh = R * (.3 + Math.random() * .85);
+      bin.add(Math.cos(ah) * rh, Math.sin(ah) * rh, .3 + Math.random() * .9,
+        Math.random() < .5 ? "#dfe9ff" : "#fff2dd",
+        .08 + Math.random() * .35);
+    }
+
+    // тёмные пылевые полосы вдоль рукавов — главный «признак» реального снимка
+    for (var d = 0; d < 2; d++){
+      var based = d * Math.PI;
+      for (var k = 0; k < 700; k++){
+        var td = Math.pow(Math.random(), .9);
+        var angd = based + td * Math.PI * 4.2 + .30 + gauss() * .09;
+        var rd = R * (.10 + .92 * Math.pow(td, .9)) * (.94 + Math.random() * .12);
+        bin.add(Math.cos(angd) * rd, Math.sin(angd) * rd,
+          R * (.010 + Math.random() * .028),
+          "#150c06", .10 + Math.random() * .30);
+      }
+    }
+
+    bin.flush();
+
+    // редкие яркие звёзды с ореолом — таких мало, рисуем по одному
+    for (var b2 = 0; b2 < 60; b2++){
       var tb = Math.pow(Math.random(), .8);
-      var ab = (b % 2) * Math.PI + tb * Math.PI * 4.2;
+      var ab = (b2 % 2) * Math.PI + tb * Math.PI * 4.2;
       var rb = R * (.12 + .9 * Math.pow(tb, .9));
       var bx = Math.cos(ab) * rb, by = Math.sin(ab) * rb;
       var rad = 3 + Math.random() * 5;
@@ -468,33 +515,6 @@
       ctx.globalAlpha = .8;
       ctx.fillStyle = gg;
       ctx.beginPath(); ctx.arc(bx, by, rad, 0, TAU); ctx.fill();
-    }
-
-    // тёмные пылевые полосы вдоль рукавов — главный «признак» реального снимка
-    for (var d = 0; d < 2; d++){
-      var based = d * Math.PI;
-      for (var k = 0; k < 750; k++){
-        var td = Math.pow(Math.random(), .9);
-        var angd = based + td * Math.PI * 4.2 + .30 + gauss() * .09;
-        var rd = R * (.10 + .92 * Math.pow(td, .9)) * (.94 + Math.random() * .12);
-        ctx.globalAlpha = .10 + Math.random() * .30;
-        ctx.fillStyle = "#150c06";
-        var sd = R * (.010 + Math.random() * .028);
-        ctx.beginPath();
-        ctx.arc(Math.cos(angd) * rd, Math.sin(angd) * rd, sd, 0, TAU);
-        ctx.fill();
-      }
-    }
-
-    // редкие звёзды между рукавами, чтобы диск не выглядел пустым
-    for (var h = 0; h < 1400; h++){
-      var ah = Math.random() * TAU;
-      var rh = R * (.3 + Math.random() * .85);
-      ctx.globalAlpha = .08 + Math.random() * .35;
-      ctx.fillStyle = Math.random() < .5 ? "#dfe9ff" : "#fff2dd";
-      ctx.beginPath();
-      ctx.arc(Math.cos(ah) * rh, Math.sin(ah) * rh, .3 + Math.random() * .9, 0, TAU);
-      ctx.fill();
     }
 
     ctx.globalAlpha = 1;
@@ -622,7 +642,6 @@
     caption.classList.remove("show");
     document.body.style.overflow = "hidden";
     makeStars();
-    drawMilkyWay();      // рисуем Млечный Путь заранее — во время приближения
     buildNodes();
     layoutWave(0);
     layoutWave(1);
@@ -630,6 +649,8 @@
     requestAnimationFrame(function(){
       overlay.classList.add("on"); // приближение к галактике (~2с)
     });
+    // рисуем Млечный Путь, пока камера приближается — не блокируем клик
+    timers.push(setTimeout(drawMilkyWay, 80));
     // волна 1: крупные комплименты — время на чтение
     timers.push(setTimeout(function(){
       overlay.classList.add("flashing");
